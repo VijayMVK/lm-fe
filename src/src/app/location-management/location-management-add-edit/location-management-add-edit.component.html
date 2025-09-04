@@ -1,0 +1,882 @@
+<div class="tight-container m-3 location-management-add-edit-page">
+    <div *ngFor="let header of headers; let k = index; trackBy: locationManagementTrackByService.trackById">
+        <div id="header-{{ k }}" [ngClass]="{ 'd-none': k === 1 }" *ngIf="!!requestData">
+            <div class="col-12 d-flex justify-content-between">
+                <span class="d-flex align-items-baseline">
+                    <h4 class="red-border">
+                        {{ headerLabel }}
+                    </h4>
+                    <button
+                    mat-icon-button
+                    type="button"
+                    *ngIf="displayCopyIcon"
+                    [matTooltip]="hasBeenCopied ? 'Copied!' : 'Copy To Clipboard'"
+                    [matTooltipPosition]="'above'"
+                    (click)="copyCodeToClipboard(); $event.stopPropagation()">
+                        <fa-icon [icon]="'copy'"></fa-icon>
+                    </button>
+
+                </span>
+                <div class="d-flex">
+                    <button id="back" mat-raised-button color="warn" class="action-button" (click)="navigateBack()">
+                        <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp; Back
+                    </button>
+                    <div
+                        [matTooltip]="addEditForm | saveAsDraftTooltip: requestData: formErrors: fields"
+                        matTooltipPosition="above"
+                        [matTooltipDisabled]="!(addEditForm | saveAsDraft: requestData: formErrors)"
+                    >
+                        <button
+                            *ngIf="isSaveVisible"
+                            id="saveAsDraft"
+                            class="action-button"
+                            mat-raised-button
+                            color="secondary"
+                            (click)="saveLocation(LOCATION_ACTIONS.SAVE_AS_DRAFT)"
+                            [disabled]="addEditForm.pristine || (addEditForm | saveAsDraft: requestData: formErrors)"
+                        >
+                            <fa-icon [icon]="'save'"></fa-icon>&nbsp; Save
+                        </button>
+                    </div>
+                    <div
+                        [matTooltip]="FIELDS_CORRECTLY_FILLED_IN"
+                        matTooltipPosition="above"
+                        [matTooltipDisabled]="!isSubmitForApprovalDisabled()"
+                    >
+                        <button
+                            *ngIf="isSubmitForApprovalVisible"
+                            id="submitForApproval"
+                            class="action-button"
+                            mat-raised-button
+                            color="primary"
+                            (click)="saveLocation(LOCATION_ACTIONS.SAVE_PENDING_APPROVAL)"
+                            [disabled]="isSubmitForApprovalDisabled()"
+                        >
+                            <fa-icon [icon]="'share-square'"></fa-icon>&nbsp; Submit for approval
+                        </button>
+                        <button
+                            *ngIf="isApproveVisible"
+                            id="approve"
+                            class="action-button"
+                            mat-raised-button
+                            color="primary"
+                            (click)="saveLocation(LOCATION_ACTIONS.SAVE_SUBMITTED)"
+                            [disabled]="isApproveDisabled()"
+                        >
+                            <fa-icon [icon]="'thumbs-up'"></fa-icon>&nbsp; Approve
+                        </button>
+                    </div>
+
+                    <button
+                        *ngIf="isOtherActionsVisible"
+                        id="actionsMenu"
+                        class="ms-1 action-button"
+                        mat-raised-button
+                        [matMenuTriggerFor]="otherActionsMenu"
+                        color="accent"
+                    >
+                        <fa-icon [icon]="'tasks'"></fa-icon>&nbsp; Other Actions
+                    </button>
+                    <mat-menu #otherActionsMenu="matMenu" class="actions-menu">
+                        <button id="return" mat-menu-item (click)="openActionsDialog(LOCATION_ACTIONS.RETURN)">
+                            <fa-icon [icon]="'reply'" class="warn"></fa-icon>&nbsp; Return
+                        </button>
+                        <button id="reject" mat-menu-item (click)="openActionsDialog(LOCATION_ACTIONS.REJECT)">
+                            <fa-icon [icon]="'trash-alt'" class="accent"></fa-icon>&nbsp;&nbsp; Reject
+                        </button>
+                    </mat-menu>
+                </div>
+            </div>
+
+            <div class="row my-2 align-items-center">
+                <ngx-scrolltop [size]="50">
+                    <mat-icon class="scroll-top-icon">keyboard_arrow_up</mat-icon>
+                </ngx-scrolltop>
+                <div class="col-12 d-flex align-self-center justify-content-end">
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(true, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button me-1"
+                    >
+                        Expand All
+                    </button>
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(false, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button"
+                    >
+                        Collapse All
+                    </button>
+                </div>
+            </div>
+            <div class="d-flex pt-2 pb-2" *ngIf="isCompanyOutsideSelectedCountry()">
+                <fa-icon [icon]="'exclamation'" class="red"></fa-icon>&nbsp;&nbsp;<i>{{ COMPANY_NOT_PRESENT }}</i>
+            </div>
+            <div class="d-flex pt-2 pb-2" *ngIf="countryHasNoBranches()">
+                <fa-icon [icon]="'exclamation'" class="red"></fa-icon>&nbsp;&nbsp;<i>{{ COUNTRY_HAS_NO_BRANCHES }}</i>
+            </div>
+            <div class="col-12">
+                <lm-jhi-alert></lm-jhi-alert>
+            </div>
+        </div>
+    </div>
+    <form [formGroup]="addEditForm" class="my-3">
+        <div class="row mb-2" *ngIf="this.locationId">
+            <div class="col-7">
+                <div class="row">
+                    <div class="p-2 col-md-3 dark-frozen-field text-center">Request Status</div>
+                    <div class="p-2 col-md-9 bright-frozen-field d-flex justify-content-center align-items-center">
+                        {{ requestData?.requestStatus | removeUnderscorePipe }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-2" *ngIf="isReasonDisplayed()">
+            <div class="col-7">
+                <div class="row">
+                    <div class="p-2 col-md-3 dark-frozen-field d-flex justify-content-center align-items-center">Reason</div>
+                    <div *ngIf="!reasonsList.length; then noReasonsSpan; else reasonsSpan"></div>
+                    <ng-template #noReasonsSpan>
+                        <div class="p-2 col-md-9 bright-frozen-field d-flex justify-content-center align-items-center">No Reason</div>
+                    </ng-template>
+                    <ng-template #reasonsSpan>
+                        <div
+                            class="p-2 col-md-9 bright-frozen-field d-flex justify-content-center align-items-center"
+                            matTooltip="Click to see more"
+                            matTooltipPosition="above"
+                            [matTooltipDisabled]="!hasMoreThanOneReason()"
+                            [class.cursor-pointer]="hasMoreThanOneReason()"
+                            (keydown)="($event.key === 'Enter' || $event.key === ' ') && showAllReasons()"
+                            (click)="showAllReasons()"
+                        >
+                            <b>{{ reasonsList[0].label }}:</b>&nbsp;<i>{{ reasonsList[0].reasonMessage }}</i>
+                        </div>
+                    </ng-template>
+                </div>
+            </div>
+        </div>
+
+        <mat-accordion [multi]="true">
+            <mat-expansion-panel
+                #panel
+                *ngFor="let section of sections; let i = index; trackBy: locationManagementTrackByService.trackByName"
+                id="section.name"
+                class="mb-1 overflow-hidden"
+                [expanded]="expandedTabs[i]"
+                (opened)="expandedTabs[i] = true"
+                (closed)="expandedTabs[i] = false"
+            >
+                <mat-expansion-panel-header (keyup.tab)="panel.open()">
+                    <mat-panel-title>
+                        {{ section.name }}
+                        <fa-icon
+                            [ngStyle]="{ 'margin-left': '1em' }"
+                            class="red"
+                            *ngIf="locationFormService.hasErrorOnGroup(section, formErrors)"
+                            [icon]="'exclamation'"
+                            matTooltip="There are validation errors in this section"
+                            [matTooltipPosition]="'right'"
+                        >
+                        </fa-icon>
+                    </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <hr class="mt-0 mb-2" />
+
+                <div *ngFor="let field of section.fields; trackBy: locationManagementTrackByService.trackByField">
+                    <div *ngIf="locationManagementVisibilityService.isFieldVisible(field, requestData, locationFormService.isFormInFinalStatus(requestData), addEditForm)">                        <div
+                            class="row"
+                            [ngClass]="{
+                                'error-cell': locationFormService.hasErrorOnCell(field, formErrors, addEditForm),
+                                'warning-cell': field.warning,
+                                'greyed-out': isFieldDisabled(field),
+                                'align-items-baseline': isFieldTable(field) || field.saveType === 'object',
+                                'align-items-center': field?.field === 'globalName'
+                            }"
+                        >
+                            <div class="col-6 col-lg-4 col-xl-3 ps-2 d-flex mt-1 align-items-end">
+                                <ng-container [ngSwitch]="field.inputType">
+                                    <ng-container *ngSwitchCase="'time-schedule'">
+                                        <div class="ms-3">
+                                            <p-checkbox
+                                                [binary]="true"
+                                                [formControl]="field.subFields[2].formControl"
+                                                (onChange)="onFieldChange(field, $event)"
+                                            ></p-checkbox>
+                                        </div>
+                                        <span>
+                                            {{ field.label }}
+                                        </span>
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchDefault>
+                                        <span
+                                            class="d-flex pe-3"
+                                            *ngIf="isHistoryVisible()"
+                                            [ngClass]="historyClass(field)"
+                                            [matTooltip]="'Show Field History'"
+                                            [matTooltipPosition]="'above'"
+                                            (keydown)="($event.key === 'Enter' || $event.key === ' ') &&
+                                            locationManagementHistoryDialogService.openHistoryPopUp(field,dialog,locationId,dialogWidth,unitOfMeasure)"
+                                            (click)="
+                                                locationManagementHistoryDialogService.openHistoryPopUp(
+                                                    field,
+                                                    dialog,
+                                                    locationId,
+                                                    historyDialogWidth,
+                                                    unitOfMeasure
+                                                )
+                                            "
+                                        >
+                                            <mat-icon class="info-icon">history</mat-icon>
+                                        </span>
+                                        <div class="d-flex pe-3" [matTooltip]="field.tooltip" [matTooltipPosition]="'above'">
+                                            <span [ngSwitch]="!!field.extendedTooltip">
+                                                <div *ngSwitchCase="true" class="d-flex">
+                                                    <mat-icon class="info-icon cursor-pointer" (click)="this.locationManagementTooltipService.fetchTooltipOptions(addEditForm, field)"
+                                                    (keypress)="this.locationManagementTooltipService.fetchTooltipOptions(addEditForm, field)">launch</mat-icon>
+                                                </div>
+                                                <div *ngSwitchCase="false" class="d-flex">
+                                                    <mat-icon class="info-icon">info</mat-icon>
+                                                </div>
+                                            </span>
+                                        </div>
+                                        <span
+                                            *ngIf="field.field === 'shopSize'"
+                                            class="pe-3"
+                                            [matTooltip]="'View Detailed Location Size'"
+                                            [matTooltipPosition]="'above'"
+                                            [matTooltipDisabled]="!isLocationExistent()"
+                                        >
+                                            <img
+                                                width="24px" alt="Shop size icon"
+                                                [ngClass]="{ 'cursor-pointer': isLocationExistent() }"
+                                                (click)="openLocationSizeDataDialog()"
+                                                (keydown)="($event.key === 'Enter' || $event.key === ' ') && openLocationSizeDataDialog()"
+                                                src="../../../assets/images/location-management-assets/location-size-icon.png"
+                                            />
+                                        </span>
+
+                                        <p *ngIf="isMandatoryStarDisplayed(field); then mandatoryStar; else notMandatoryStar"></p>
+                                        <ng-template #mandatoryStar>
+                                            <span [innerHTML]="getFieldLabelWithMandatoryStar(field)"></span>
+                                        </ng-template>
+                                        <ng-template #notMandatoryStar>
+                                            {{ field.label }}
+                                        </ng-template>
+                                        <fa-icon *ngIf="field.hasRecommendation" (click)="overlayPanel.toggle($event)"
+                                            class="event-shop cursor-help info-icon ms-2" icon="warning"
+                                            (keydown)="($event.key === 'Enter' || $event.key === ' ') && overlayPanel.toggle($event)"></fa-icon>
+                                    </ng-container>
+                                </ng-container>
+                            </div>
+
+                            <div [ngClass]="{'d-flex align-items-end pt-4': field.inputType === 'radio'}" class="col-5 col-lg-5 col-xl-4 pe-2">
+                                <div
+                                    *ngIf="field.subFields"
+                                    [ngClass]="{ 'd-flex justify-content-around': field.inputType === 'time-schedule' }"
+                                >
+                                    <div
+                                        *ngFor="let subfield of field.subFields; trackBy: locationManagementTrackByService.trackByField"
+                                        [ngSwitch]="subfield.inputType"
+                                        [ngClass]="{
+                                            'error-cell': locationFormService.hasErrorOnCell(subfield, formErrors, addEditForm),
+                                            'warning-cell': subfield.warning,
+                                            'greyed-out': isFieldDisabled(subfield)
+                                        }"
+                                        [matTooltip]="getToolTipDepend(subfield)"
+                                        [matTooltipPosition]="'above'"
+                                    >
+                                        <div class="d-flex justify-content-between" *ngSwitchCase="'label'">
+                                            <span class="d-flex align-items-end">
+                                                <span class="d-flex align-self-center pe-3">
+                                                    <mat-icon
+                                                        [matTooltip]="CHANGED_FROM_SIZE_MODULE"
+                                                        [matTooltipPosition]="'above'"
+                                                        class="yellow-color info-icon"
+                                                        >help</mat-icon
+                                                    >
+                                                </span>
+                                                <p
+                                                    class="red pe-2"
+                                                    *ngIf="isMandatoryStarDisplayed(subfield); then mandatoryStar; else notMandatoryStar"
+                                                ></p>
+                                                <ng-template #mandatoryStar>
+                                                    <span [innerHTML]="getFieldLabelWithMandatoryStar(subfield)"></span>
+                                                </ng-template>
+                                                <ng-template #notMandatoryStar>
+                                                    <span [innerHTML]="subfield.label | unitSymbol: unitOfMeasure"></span>
+                                                </ng-template>
+                                            </span>
+                                            <p class="d-flex align-items-end mb-0 red fw-700">
+                                                {{addEditForm?.get('shopSize')?.get(subfield.field)?.value | number: '1.2-2'}}
+                                                <span class="ms-2">
+                                                    <button
+                                                        class="view-button"
+                                                        mat-button
+                                                        color="primary"
+                                                        (click)="openLocationSizeDataDialog()"
+                                                        [disabled]="!isLocationExistent()"
+                                                    >
+                                                        View Size Breakdown
+                                                    </button>
+                                                </span>
+                                            </p>
+                                        </div>
+                                        <div *ngSwitchCase="'dialogInput'">
+                                            <ng-container
+                                                *ngTemplateOutlet="subfieldTemplate; context: { subfield: subfield, showDialog: true }"></ng-container>
+                                        </div>
+                                        <div *ngSwitchCase="'number'">
+                                            <ng-container *ngTemplateOutlet="subfieldTemplate; context: { subfield: subfield }"></ng-container>
+                                        </div>
+                                        <div *ngSwitchCase="'text'">
+                                            <ng-container *ngTemplateOutlet="subfieldTemplate; context: { subfield: subfield }"></ng-container>
+                                        </div>
+                                        <ng-template #subfieldTemplate let-subfield="subfield" let-showDialog="showDialog">
+                                        <div *ngIf="subfield | displayWsrl3Fields: this.locationManagementVisibilityService.wsrl3FieldsVisible" [ngClass]="{ 'justify-content-between': subfield?.fieldContainer !== 'wsrl3' }"
+                                            class="d-flex align-items-baseline">
+                                            <span
+                                                class="d-flex align-self-center pe-3"
+                                                *ngIf="isHistoryVisible() && subfield?.fieldContainer !== 'wsrl3'"
+                                                [ngClass]="historyClass(subfield)"
+                                                [matTooltip]="'Show Field History'"
+                                                [matTooltipPosition]="'above'"
+                                                (keydown)="($event.key === 'Enter' || $event.key === ' ') &&
+                                                locationManagementHistoryDialogService.openHistoryPopUp(subfield,dialog,locationId,dialogWidth,unitOfMeasure)"
+                                                (click)="
+                                                    locationManagementHistoryDialogService.openHistoryPopUp(
+                                                        subfield,
+                                                        dialog,
+                                                        locationId,
+                                                        historyDialogWidth,
+                                                        unitOfMeasure
+                                                    )
+                                                "
+                                            >
+                                                <mat-icon class="info-icon">history</mat-icon>
+                                            </span>
+                                            <p
+                                            class="w-25"
+                                            *ngIf="isMandatoryStarDisplayed(subfield); then mandatoryStar; else notMandatoryStar"
+                                            ></p>
+                                            <ng-template #mandatoryStar>
+                                            <span *ngIf="subfield?.label"
+                                                [innerHTML]="getFieldLabelWithMandatoryStar(subfield) | unitSymbol: unitOfMeasure"
+                                            ></span>
+                                            </ng-template>
+                                            <ng-template #notMandatoryStar>
+                                            <span *ngIf="subfield?.label" [innerHTML]="subfield.label | unitSymbol: unitOfMeasure"></span>
+                                            </ng-template>
+                                            <span [ngClass]="{
+                                              'w-100': subfield?.fieldContainer === 'wsrl3',
+                                              'w-50': subfield?.fieldContainer !== 'wsrl3',
+                                              'ps-5': subfield?.label }" class="d-flex">
+                                                <mat-form-field [floatLabel]="'never'">
+                                                    <input matInput id="{{ subfield.formControlName }}" [type]="subfield.inputType" [name]="subfield.field"
+                                                        [formControl]="subfield.formControl" (focus)="removeZero($event, addEditForm, field, subfield)"
+                                                        (blur)="onFieldBlur(subfield, $event, field.formControl.value)" (change)="onFieldChange(subfield, $event)"
+                                                        [readonly]="subfield?.readonly"
+                                                        (keydown)="subfield.inputType === 'number'? helperService.preventTypingInvalidCharacters(subfield, $event): ''"
+                                                        (paste)="onFieldPaste(subfield, $event)" [placeholder]="subfield | placeholder"
+                                                        (wheel)="$event.preventDefault()" />
+                                                </mat-form-field>
+                                                <button *ngIf="showDialog" class="mt-4 ms-3 view-button" mat-button type="button" color="primary"
+                                                    [disabled]="disableTotalOperationalSpace" (click)="openTotalOperationDialog(subfield)">
+                                                    Change
+                                                </button>
+                                            </span>
+                                        </div>
+                                        </ng-template>
+                                        <div *ngIf="subfield | displayWsrl3Fields: this.locationManagementVisibilityService.wsrl3FieldsVisible" class="error-message">
+                                            <span *ngIf="subfield.inputType !== 'dialogInput'">
+                                                <ng-container *ngTemplateOutlet="errorMessageTemplate; context: { field: subfield }"></ng-container>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div
+                                    *ngIf="!field.subFields"
+                                    [ngSwitch]="field.inputType"
+                                    class="d-flex tel-input-container"
+                                    [ngClass]="{ 'flex-column': !field.adjacentField }"
+                                    [matTooltipDisabled]="!isFieldDisabled(field)"
+                                    [matTooltip]="getToolTipDepend(field)"
+                                    [matTooltipPosition]="'above'"
+                                >
+                                    <mat-form-field *ngSwitchCase="'dropdown'" floatLabel="never"class="w-100">
+                                        <mat-label>Select...</mat-label>
+                                        <mat-select
+                                            id="{{ field.formControlName }}"
+                                            #dropdown
+                                            (keyup.tab)="dropdown.open()"
+                                            class="select-field"
+                                            [compareWith]="locationFormService.compareObjects"
+                                            (focus)="onFieldFocus(field)"
+                                            (selectionChange)="onFieldChange(field, $event); dropdown.close()"
+                                            (openedChange)="$event == false ? onFieldBlur(field, $event, field.formControl.value) : null"
+                                            [formControl]="field.formControl"
+                                        >
+                                            <mat-select-trigger>
+                                                {{
+                                                    field.labelToDisplay && field.formControl.value
+                                                        ? (field.formControl?.value)[field.labelToDisplay]
+                                                        : field.formControl?.value
+                                                }}
+                                            </mat-select-trigger>
+                                            <mat-option
+                                                *ngFor="let option of locationManagementFormDataService[field.options]"
+                                                [value]="option"
+                                                [disabled]="
+                                                    locationManagementOptionsEditabilityService.isOptionDisabled(requestData, field, option)
+                                                "
+                                                [ngClass]="{ 'two-rows-option': shouldOptionBeOnTwoRows(field) }"
+                                            >
+                                                <div *ngIf="shouldOptionBeOnTwoRows(field); then twoRowsOption; else simpleOption"></div>
+                                                <ng-template #twoRowsOption>
+                                                    <span>{{ option ? option.toString().split(' - ')[0] : '' }}</span>
+                                                    <span class="two-rows-option-description">
+                                                        {{ option ? option.toString().split(' - ')[1] : '' }}
+                                                    </span>
+                                                </ng-template>
+                                                <ng-template #simpleOption>
+                                                    {{ field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                                </ng-template>
+                                            </mat-option>
+                                        </mat-select>
+                                        <button
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Switch"
+                                            *ngIf="isSwitchVisible(field) && !isFieldDisabled(field)"
+                                            [matTooltip]="getVariableInputTooltip('Add', field)"
+                                            [matTooltipPosition]="'above'"
+                                            (click)="
+                                                changeVariableInputField(field.field, 'text'); clearField(field); $event.stopPropagation()
+                                            "
+                                        >
+                                            <mat-icon>sync_alt</mat-icon>
+                                        </button>
+                                        <button
+                                            *ngIf="isDropdownCloseButtonDisplayed(field)"
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Clear"
+                                            (click)="clearField(field); $event.stopPropagation()"
+                                        >
+                                            <mat-icon class="close-icon">close</mat-icon>
+                                        </button>
+                                    </mat-form-field>
+                                    <mat-form-field class="w-100" *ngSwitchCase="'autocomplete'">
+
+                                        <input
+                                            id="{{ field.formControlName }}"
+                                            matInput
+                                            jhiLMPreventUnwantedKeys
+                                            [placeholder]="field | placeholder"
+                                            [matAutocomplete]="generalAutocomplete"
+                                            [formControl]="field.formControl"
+                                            (focus)="onAutocompleteSearch(field, $event)"
+                                            (keyup)="onAutocompleteSearch(field, $event)"
+                                            (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                        />
+                                        <mat-autocomplete
+                                            #generalAutocomplete="matAutocomplete"
+                                            (optionSelected)="onFieldChange(field, $event.option)"
+                                            [displayWith]="locationFormService.searchDisplayFn"
+                                            class="autocomplete-field"
+                                        >
+                                            <div [ngSwitch]="!!field.isGrouped">
+                                                <div *ngSwitchCase="true">
+                                                    <mat-optgroup
+                                                        *ngFor="
+                                                            let group of locationManagementFormDataService.autocompleteOptions;
+                                                            trackBy: locationManagementTrackByService.trackByGroupLetter
+                                                        "
+                                                        [label]="group.groupLetter"
+                                                    >
+                                                        <mat-option
+                                                            *ngFor="
+                                                                let option of group.options;
+                                                                trackBy: locationManagementTrackByService.trackByVariousProperties
+                                                            "
+                                                            [value]="option"
+                                                        >
+                                                            {{ option && field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                                        </mat-option>
+                                                    </mat-optgroup>
+                                                </div>
+                                                <div *ngSwitchCase="false">
+                                                  <mat-option
+                                                  tabindex="0"
+                                                  *ngFor="
+                                                      let option of locationManagementFormDataService.getOptions(field);
+                                                      trackBy: locationManagementTrackByService.trackByVariousProperties
+                                                  "
+                                                  [value]="option"
+                                                  [disabled]="
+                                                      locationManagementOptionsEditabilityService.isOptionDisabled(
+                                                          requestData,
+                                                          field,
+                                                          option
+                                                      )
+                                                  "
+                                              >
+                                                  {{ option && field.labelToDisplay ? option[field.labelToDisplay] : option }}
+
+                                                </mat-option>
+
+                                                </div>
+                                            </div>
+                                        </mat-autocomplete>
+                                        <button
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Switch"
+                                            *ngIf="isSwitchVisible(field) && !isFieldDisabled(field)"
+                                            [matTooltip]="getVariableInputTooltip('Add', field)"
+                                            [matTooltipPosition]="'above'"
+                                            (click)="
+                                                changeVariableInputField(field.field, 'text'); clearField(field); $event.stopPropagation()
+                                            "
+                                        >
+                                            <mat-icon>sync_alt</mat-icon>
+                                        </button>
+                                        <button
+                                            *ngIf="shouldDisplayClose(field)"
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Clear"
+                                            (click)="clearField(field, $event); $event.preventDefault(); $event.stopPropagation()"
+                                        >
+                                            <mat-icon class="close-icon">close</mat-icon>
+                                        </button>
+                                    </mat-form-field>
+
+
+                                    <div *ngSwitchCase="'multiple-lines'">
+                                        <div
+                                            *ngFor="let control of field.formControl?.controls; let k = index"
+                                            [ngClass]="{
+                                                'error-cell': locationFormService.hasErrorOnCell(field, formErrors, addEditForm, k),
+                                                'warning-cell': field.warning
+                                            }"
+                                        >
+                                            <mat-form-field class="w-100 close-btn" [floatLabel]="'never'">
+                                                <input
+                                                    id="{{ field.formControlName }}-{{ k }}"
+                                                    [formControl]="(field.formControl?.controls)[k]"
+                                                    matInput
+                                                    [type]="field.inputType"
+                                                    (blur)="onFieldBlur(field, $event, (field.formControl?.controls)[k].value)"
+                                                    (keyup)="onFieldChange(field, $event)"
+                                                    [readonly]="field?.readonly"
+                                                    (keydown)="
+                                                        field.inputType === 'number'
+                                                            ? helperService.preventTypingInvalidCharacters(field, $event)
+                                                            : ''
+                                                    "
+                                                    (paste)="onFieldPaste(field, $event, k)"
+                                                    [placeholder]="field | placeholder"
+                                                />
+
+                                                <button
+                                                    *ngIf="hasMultipleFormControls(field)"
+                                                    mat-icon-button
+                                                    color="secondary"
+                                                    matSuffix
+                                                    aria-label="Clear"
+                                                    (click)="removeControl(field, k)"
+                                                >
+                                                    <mat-icon class="close-icon">delete_forever</mat-icon>
+                                                </button>
+                                            </mat-form-field>
+
+                                            <div class="error-message ps-2 mt-2">
+                                                <ng-container *ngTemplateOutlet="errorMessageTemplate; context: { field: field, index:k }"></ng-container>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="w-100" *ngSwitchCase="'multiselect'">
+                                        <ng-select
+                                            id="{{ field.formControlName }}"
+                                            #ngSelect
+                                            class="ng-select"
+                                            [bindValue]="field.bindValue"
+                                            bindLabel="label"
+                                            multiple="true"
+                                            [placeholder]="field | placeholder"
+                                            [items]="locationManagementFormDataService[field.options]"
+                                            [virtualScroll]="true"
+                                            [closeOnSelect]="false"
+                                            [compareWith]="locationFormService.compareObjects"
+                                            [appendTo]="'body'"
+                                            [clearOnBackspace]="false"
+                                            [clearSearchOnAdd]="true"
+                                            [formControl]="field.formControl"
+                                            (change)="onFieldChange(field, $event)"
+                                            (focus)="onAutocompleteSearch(field, '')"
+                                            (search)="onAutocompleteSearch(field, $event)"
+                                        >
+                                            <ng-template ng-header-tmp>
+                                                <mat-checkbox
+                                                    (change)="selectDeselectAll(field, $event)"
+                                                    [checked]="allOptionsAreSelected(field)"
+                                                >
+                                                    {{ allOptionsAreSelected(field) ? 'Deselect' : 'Select' }} All
+                                                </mat-checkbox>
+                                            </ng-template>
+                                            <ng-template ng-option-tmp let-item="item">
+                                                <mat-checkbox [checked]="isOptionSelected(field, item)"> </mat-checkbox>
+                                                <span class="ps-1">{{ item.label }}</span>
+                                            </ng-template>
+                                            <ng-template ng-multi-label-tmp let-items="items">
+                                                <div class="ng-value">
+                                                    <span class="ng-value-label">{{
+                                                        items.length > 1 ? items.length + ' items selected' : items[0].label
+                                                    }}</span>
+                                                </div>
+                                            </ng-template>
+                                        </ng-select>
+                                    </div>
+                                    <div class="w-100 mt-2" *ngSwitchCase="'workingDaysTable'">
+                                        <mat-table
+                                            #workingDaysTable
+                                            [dataSource]="workingDaysDataSource"
+                                            class="working-days-table"
+                                            [formGroup]="field.formControl"
+                                        >
+                                            <ng-container
+                                                *ngFor="
+                                                    let col of workingDaysColumns;
+                                                    let k = index;
+                                                    trackBy: locationManagementTrackByService.trackByField
+                                                "
+                                                [matColumnDef]="col?.field"
+                                            >
+                                                <mat-header-cell *matHeaderCellDef>
+                                                    {{ col.label }}
+                                                </mat-header-cell>
+                                                <mat-cell *matCellDef="let data; let i = index" [ngSwitch]="col?.inputType"
+                                                    [ngClass]="{'open-time-column-cell': (col.inputType === 'time' && !col.subLabel),
+                                                    'close-time-column-cell': (col.inputType === 'time' && col.subLabel),
+                                                    'nextday-column-cell': col.inputType === 'icon'}">
+                                                    <div
+                                                        *ngSwitchCase="'label'"
+                                                        [ngClass]="
+                                                            !!field.formControl.controls[i].controls['open'].value
+                                                                ? 'fw-700'
+                                                                : 'fw-100'
+                                                        "
+                                                    >
+                                                        {{ data[col.field] }}
+                                                    </div>
+                                                    <div *ngSwitchCase="'time'" class="d-flex">
+                                                        <span *ngIf="col.subLabel" class="pe-3 ps-1 pt-2">{{col.subLabel}}</span>
+                                                        <div class="time-field">
+                                                            <ngx-timepicker-field class="no-border-bottom" [controlOnly]="true"
+                                                                [formControl]="field.formControl.controls[i].controls[col.field]" format="12"
+                                                                [disabled]="!requestData.workingDays[i].open" [defaultTime]="'08:00'"
+                                                                (timeChanged)="onFieldChange(col, $event)">
+                                                            </ngx-timepicker-field>
+                                                        </div>
+                                                    </div>
+                                                    <div *ngSwitchCase="'checkbox'">
+                                                        <mat-slide-toggle [formControl]="field.formControl.controls[i].controls[col.field]"
+                                                            (change)="onCheckBoxChange(i)">
+                                                            <span class="fw-700"
+                                                                [ngClass]="field.formControl.controls[i].controls[col.field].value ? 'green' : 'red'">{{field.formControl.controls[i].controls[col.field].value
+                                                                ? 'Open' : 'Closed'}}</span>
+                                                        </mat-slide-toggle>
+                                                    </div>
+                                                    <div *ngSwitchCase="'icon'">
+                                                        <span *ngIf="field.formControl.controls[i].controls[col.field].value" class="d-flex font-size-14">
+                                                            <mat-icon class="calendar">calendar_today</mat-icon><span>{{col.label}}</span>
+                                                        </span>
+                                                    </div>
+                                                </mat-cell>
+                                            </ng-container>
+                                            <mat-header-row *matHeaderRowDef="workingDaysDisplayedColumns"></mat-header-row>
+                                            <mat-row
+                                                *matRowDef="let row; columns: workingDaysDisplayedColumns"
+                                                [ngClass]="{ 'greyed-out': isFieldDisabled(field) }"
+                                            ></mat-row>
+                                        </mat-table>
+                                    </div>
+                                    <div class="w-100 tel-input-wrapper-location-management" *ngSwitchCase="'phone-input'">
+                                        <mat-form-field>
+                                          <ngx-mat-intl-tel-input
+                                          [enableSearch]="true"
+                                          [enablePlaceholder]="true"
+                                          [formControl]="field.formControl"
+                                          (input)="onFieldChange(field, $event)"
+                                          separateDialCode
+                                          class="tel-input-text-color disabled-dropdown"
+                                          [preferredCountries]="[getSelectedCountry()]"
+                                          #phoneNumberInput
+                                      >
+                                      </ngx-mat-intl-tel-input>
+                                        </mat-form-field>
+                                    </div>
+                                    <mat-form-field class="w-100" *ngSwitchCase="'date'">
+                                        <input
+                                            id="{{ field.formControlName }}"
+                                            matInput
+                                            readonly
+                                            type="text"
+                                            name="{{ field.field }}"
+                                            [matDatepicker]="picker"
+                                            (click)="picker.open()"
+                                            [formControl]="field.formControl"
+                                            [matDatepickerFilter]="this[field.dateFilterMethod]"
+                                            (dateChange)="onFieldChange(field, $event)"
+                                        />
+                                        <mat-datepicker-toggle matSuffix [for]="picker"> </mat-datepicker-toggle>
+                                        <button
+                                            *ngIf="helperService.fieldHasValue(field, addEditForm) && !isFieldDisabled(field)"
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Clear"
+                                            (click)="clearField(field); $event.stopPropagation()"
+                                        >
+                                            <mat-icon class="close-icon">close</mat-icon>
+                                        </button>
+                                        <mat-datepicker #picker></mat-datepicker>
+                                    </mat-form-field>
+                                    <div class="w-100" *ngSwitchCase="'radio'">
+                                        <mat-radio-group
+                                            id="{{ field.formControlName }}"
+                                            [formControl]="field.formControl"
+                                            (change)="onFieldChange(field, $event)"
+                                        >
+                                            <mat-radio-button
+                                                *ngFor="
+                                                    let option of locationManagementFormDataService[field.options];
+                                                    trackBy: locationManagementTrackByService.trackByVariousProperties
+                                                "
+                                                [value]="option.value"
+                                                class="location-management-radio-button me-3 mt-3"
+                                            >
+                                                {{ option[field.labelToDisplay] }}
+                                            </mat-radio-button>
+                                        </mat-radio-group>
+                                    </div>
+                                    <div class="w-100 top-spacing" *ngSwitchCase="'checkbox'">
+                                        <mat-checkbox [formControl]="field.formControl">
+                                            {{ locationManagementFormDataService[field.options][field.labelToDisplay] }}
+                                        </mat-checkbox>
+                                    </div>
+
+                                    <mat-form-field class="w-100" *ngSwitchDefault [floatLabel]="'never'" 
+                                        [ngClass]="{ 'greyed-out': (field | greyOutField : addEditForm )}">
+                                        <input
+                                            matInput
+                                            id="{{ field.formControlName }}"
+                                            [type]="field.inputType"
+                                            [name]="field.field"
+                                            [formControl]="field.formControl"
+                                            (focus)="removeZero($event, addEditForm, field);onFieldFocus(field)"
+                                            (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                            (keyup)="onFieldChange(field, $event);"
+                                            (keydown)="
+                                                field.inputType === 'number'
+                                                    ? helperService.preventTypingInvalidCharacters(field, $event)
+                                                    : preventTypingOverMaxSize($event, field);
+                                            "
+                                            (paste)="onFieldPaste(field, $event)"
+                                            [placeholder]="field | placeholder"
+                                            [matTooltip]="field.inputTooltip"
+                                            [matTooltipPosition]="'above'"
+                                        />
+                                        <span *ngIf="field.prefix" matTextPrefix [matTooltip]="field.prefixTooltip" [matTooltipPosition]="'above'">{{this[field.prefix]}}</span>
+                                        <span *ngIf="field.suffix" matTextSuffix [matTooltip]="field.suffixTooltip" [matTooltipPosition]="'above'">{{this[field.suffix]}}</span>
+
+                                        <button
+                                            matSuffix
+                                            mat-icon-button
+                                            aria-label="Switch"
+                                            *ngIf="isSwitchVisible(field) && !isFieldDisabled(field)"
+                                            [matTooltip]="getVariableInputTooltip('Select', field)"
+                                            [matTooltipPosition]="'above'"
+                                            (click)="
+                                                changeVariableInputField(field.field, getInitialInputTypeByField(field));
+                                                clearField(field);
+                                                $event.stopPropagation()
+                                            "
+                                        >
+                                            <mat-icon>sync_alt</mat-icon>
+                                        </button>
+                                    </mat-form-field>
+                                    <span *ngIf="field.hint" [ngClass]="{ 'red': isLengthExceeded }" class="text-end font-size-12">{{this[field.hint]}}</span>
+                                    <ng-container *ngIf="section?.fields | getAdjacentField:field?.adjacentField as adjacentField">
+                                        <mat-checkbox class="w-100 mt-4 ms-4 d-flex" [formControl]="adjacentField.formControl"
+                                            (change)="setCFINEditability(adjacentField)"
+                                            [disabled]="!addEditForm.controls[adjacentField?.parentField]?.value">
+                                            {{ adjacentField.label }}
+                                        </mat-checkbox>
+                                    </ng-container>
+                                </div>
+                            </div>
+
+                            <div class="col-1" [ngSwitch]="field.inputType">
+                                <div *ngSwitchCase="'multiple-lines'">
+                                    <button
+                                        id="{{ field.formControlName }}"
+                                        mat-raised-button
+                                        color="primary"
+                                        class="btn-sm"
+                                        type="button"
+                                        (click)="addControl(field)"
+                                        [disabled]="hasEmptyControl(field)"
+                                    >
+                                        <fa-icon [icon]="'plus'"></fa-icon>
+                                    </button>
+                                </div>
+                                <div *ngSwitchCase="'wsrl3'">
+                                    <button
+                                    id="{{ field.formControlName }}"
+                                    mat-raised-button
+                                    color="primary"
+                                    class="btn-sm"
+                                    type="button"
+                                    (click)="toggleWsrl3FieldsVisibility()"
+                                    [disabled]="!isLocationSupervisor"
+                                >
+                                    <fa-icon [icon]="this.locationManagementVisibilityService.wsrl3FieldsVisible ? 'check': 'pencil-alt'"></fa-icon>
+                                </button>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-12 error-message d-flex ps-2 mt-2" *ngIf="!isFieldDisabled(field)">
+                            <ng-container *ngTemplateOutlet="errorMessageTemplate; context: { field: field }"></ng-container>
+                        </div>
+                    </div>
+                </div>
+            </mat-expansion-panel>
+        </mat-accordion>
+    </form>
+    <p-overlayPanel #overlayPanel appendTo="body">
+        <jhi-location-management-global-name-overlay></jhi-location-management-global-name-overlay>
+      </p-overlayPanel>
+</div>
+
+
+<ng-template #errorMessageTemplate let-field="field"; let-index="index">
+    <p class="red my-auto" *ngIf="locationFormService.getFieldError(field, formErrors, isLocationExistent(), addEditForm, index) != null; else warning">
+        <strong>Error:</strong>&nbsp;{{ locationFormService.getFieldError(field, formErrors, isLocationExistent(), addEditForm, index) }}
+    </p>
+    <ng-template #warning>
+        <p class="warning my-auto" *ngIf="field.warning">
+            <strong>Warning:</strong>&nbsp;{{field.warning}}
+        </p>
+    </ng-template>
+</ng-template>

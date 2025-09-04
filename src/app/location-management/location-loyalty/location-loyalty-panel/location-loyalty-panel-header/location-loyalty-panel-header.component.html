@@ -1,0 +1,16 @@
+<span class="d-flex justify-content-between align-items-end mb-2">
+    <h5 *ngIf="!isView || !hasLocationAccess; else linkTemplate">
+        {{ rightPanelData?.location?.storeName }} - {{rightPanelData?.location?.globalCode }}
+    </h5>
+    <ng-template #linkTemplate>
+        <span class="d-flex cursor-pointer" matTooltip="Press to view the full shop details" matTooltipPosition="above"
+            (click)="navigateToLocation()" (keydown)="($event.key === 'Enter' || $event.key === ' ') && navigateToLocation()">
+            <mat-icon class="shop-link shop-link-icon me-2">link</mat-icon>
+            <h5 class="shop-link-name">{{ rightPanelData?.location?.storeName }} - {{
+                rightPanelData?.location?.globalCode }}</h5>
+        </span>
+    </ng-template>
+    <button *ngIf="isView" class="action-button" color="primary" mat-raised-button (click)="openInEditMode()">
+        <fa-icon icon="pencil-alt" class="mx-2"></fa-icon>Edit
+    </button>
+</span>

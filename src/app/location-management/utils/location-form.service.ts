@@ -1,0 +1,880 @@
+import { Injectable, Injector, QueryList } from '@angular/core';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { LocationFormSection } from '../utils/models/form-section.model';
+import { LocationAddEditFormField } from 'app/location-management/utils/models/form-field.model';
+import { IRowError } from 'app/location-management/utils/models/row-error.model';
+import { isNullOrUndefined } from 'app/location-management/utils/constants/utils';
+import { LocationManagementViewSizeDetailsDialogComponent } from '../location-management-view/location-management-view-size-details-dialog/location-management-view-size-details-dialog.component';
+import { ILocationDetails } from '../models/location-details.model';
+import { ILocationProfile } from '../models/location-profile.model';
+import { LocationManagementMandatoryService } from './location-management-mandatory.service';
+import { ILocationHistory } from '../models/location-management-response-models';
+import { LOCATION_MANAGEMENT_ADD_EDIT_FORM_SECTIONS, WORKING_DAYS_COLS, WORKING_DAYS_DEFAULT_VALUES } from './location-management-form-sections/location-management-form-fields.constants';
+import { ILocationTransfer } from '../models/location-transfer-model';
+import { ILookup } from './models/lookup.model';
+import { IWorkingDay } from '../models/working-days.model';
+import { HelperService } from 'app/location-management/utils/services/helper.service';
+import { LocationMandatoryByBusinessTypeValidatorModel } from '../models/location-management-mandatory-by-business-type-validator.model';
+import { EMAIL_PATTERN } from './location-management-general.constants';
+import { LocationManagementFormDataService } from '../location-management-add-edit/location-management-form-data.service';
+import { CommonValidatorsService } from './common-validators.service';
+import { _cloneDeep } from 'app/lodash-utils/utils';
+
+@Injectable({
+    providedIn: 'root'
+})
+export class LocationFormService {
+    WORKING_DAYS_COLS = WORKING_DAYS_COLS;
+    mandatoryByBusinessTypeControls: LocationMandatoryByBusinessTypeValidatorModel[] = [];
+
+    constructor(
+        private readonly locationManagementMandatoryService: LocationManagementMandatoryService,
+        private readonly locationManagementFormDataService: LocationManagementFormDataService,
+        private readonly commonValidatorsService: CommonValidatorsService,
+        private readonly helperService: HelperService,
+        private readonly injector: Injector,
+        private readonly router: Router
+    ) {
+    }
+
+    initFormControls(
+        fields: LocationAddEditFormField[],
+        requestData: ILocationDetails,
+        formBuilder: UntypedFormBuilder,
+        profile: ILocationProfile
+    ): UntypedFormGroup {
+        this.mandatoryByBusinessTypeControls = [];
+        const formGroup = formBuilder.group({});
+
+        fields.forEach(field => {
+            let validators: [ValidatorFn[]];
+
+            if (field.validators) {
+                validators = this.createValidators(field, requestData);
+            }
+
+            validators = this.addDynamicRequiredValidator(profile, field, validators);
+
+            if (field.saveType === 'object') {
+                field.formControl = this.createFormGroup(requestData, field, profile);
+            } else if (field.saveType === 'array') {
+                field.formControl = this.createFormArray(requestData, field, formBuilder, validators);
+            } else if (field.table) {
+                field.formControl = this.createTable(requestData, field, formBuilder, this[field.tableCols]);
+            } else {
+                field.formControl = formBuilder.control(
+                    { value: this.getControlInitialState(requestData, field), disabled: field.alwaysDisabled },
+                    validators ? validators[0] : null
+                );
+            }
+
+            formGroup.addControl(field.formControlName, field.formControl);
+        });
+        return formGroup;
+    }
+
+    private addDynamicRequiredValidator(profile: ILocationProfile, field: LocationAddEditFormField, validators: [ValidatorFn[]]) {
+        if (!validators) {
+            validators = [[]];
+        }
+
+        if (profile?.requiredFields?.includes(field?.field)) {
+            validators[0].push(Validators.required);
+        }
+        return validators;
+    }
+
+    createTable(reqData: ILocationDetails, field: LocationAddEditFormField, formBuilder: UntypedFormBuilder, tableCols: any[]): UntypedFormArray {
+        const tableRowsArray = formBuilder.array([]);
+
+        reqData[field.field].forEach((_el: any, index: number) => {
+            tableRowsArray.push(this.createTableCell(reqData, field, index, formBuilder, tableCols));
+        });
+        return tableRowsArray;
+    }
+
+    createTableCell(
+        reqData: ILocationDetails,
+        field: LocationAddEditFormField,
+        index: number,
+        formBuilder: UntypedFormBuilder,
+        tableCols: any[]
+    ): UntypedFormGroup {
+        const tableRow = formBuilder.group({});
+
+        tableCols.forEach(col => {
+            let validators: [ValidatorFn[]];
+            if (col.validators) {
+                validators = this.createValidators(col, reqData);
+            }
+            const formCtrl = new UntypedFormControl(reqData[field.field][index][col.field], validators ? validators[0] : null);
+            tableRow.addControl(col.field, formCtrl);
+        });
+
+        return tableRow;
+    }
+
+    getFormSections(): LocationFormSection[] {
+        return LOCATION_MANAGEMENT_ADD_EDIT_FORM_SECTIONS;
+    }
+
+    getTitle(isEntityExistent: boolean, entityName: string, entityCode: string): string {
+        let title = isEntityExistent ? `Edit Location:` : `New Location Entry:`;
+        if (entityName) {
+            title = `${title} ${entityName}`;
+        }
+        if (entityCode) {
+            title = `${title} | ${entityCode} `;
+        }
+        return title;
+    }
+
+    setLatestLocationStatusFromHistory(requestData: ILocationDetails, historyResponse: ILocationHistory[]) {
+        if (!historyResponse?.length) {
+            return;
+        }
+        const locationStatuses = [...historyResponse].sort(this.sortHistoryResponses);
+        const historyValues = locationStatuses.map(this.getLocationStatusFromHistoryObject);
+        const latestLocationStatusFromHistory = historyValues.find(locationStatus => locationStatus !== requestData.locationStatus);
+
+        requestData.latestLocationStatusFromHistory = latestLocationStatusFromHistory;
+    }
+
+    private sortHistoryResponses(a: ILocationHistory, b: ILocationHistory): number {
+        return a.updatedDate < b.updatedDate ? 1 : -1;
+    }
+
+    private getLocationStatusFromHistoryObject(locationStatus: ILocationHistory): any {
+        const locationStatusConcatenation = locationStatus.historyField?.history;
+        const locationStatusValue = locationStatusConcatenation?.split('-')[0] || '';
+        return locationStatusValue.trim();
+    }
+
+    closeSelectableFields(queryList: QueryList<any>, event?: any) {
+        queryList?.forEach(field => field.close(event));
+    }
+
+    hasHistory(field: LocationAddEditFormField): boolean {
+        return field.hasHistory;
+    }
+
+    isFormInFinalStatus(requestData: ILocationDetails): boolean {
+        if (requestData) {
+            return requestData.alreadyInSubmitStatus;
+        }
+        return false;
+    }
+
+    hasErrorOnGroup(section: LocationFormSection, errors: IRowError[]): boolean {
+        const errorFields = section.errorFields;
+
+        if (!errorFields || !Array.isArray(errorFields) || !errors || !Array.isArray(errors)) {
+            return false;
+        }
+
+        const sectionFormControls = section.fields.filter(f => errorFields.includes(f.field)).map(f => f.formControl);
+
+        return errors.some(x => errorFields.includes(x.fieldName)) || sectionFormControls.some(ctrl => ctrl.status === 'INVALID');
+    }
+
+    hasErrorOnCell(field: LocationAddEditFormField, errors: IRowError[], addEditForm: UntypedFormGroup, index?: number): boolean {
+        if (field.inputType === 'multiple-lines' && typeof index === 'undefined') {
+            return false;
+        }
+
+        if (field.inputType === 'multiple-lines' && index >= 0) {
+            let error = errors.find(err => err.fieldName === field.field);
+            if (error) {
+                try {
+                    error = JSON.parse(error.errorMessage);
+                    const value = addEditForm.controls[field.field]['controls'][index].value;
+                    return Object.keys(error).includes(value);
+                } catch {
+                    return true;
+                }
+            } else {
+                return false;
+            }
+        }
+
+        return !!errors && Array.isArray(errors) && !!errors.find(error => error.fieldName === field.field);
+    }
+
+    searchDisplayFn(option: any): string | undefined {
+        if (typeof option === 'string') {
+            return option;
+        }
+        return option ? (option['label'] ?? option['description']) ?? option['name'] : undefined;
+    }
+
+    private createValidators(field: LocationAddEditFormField, requestData: ILocationDetails): [ValidatorFn[]] {
+        const validators: ValidatorFn[] = [];
+        let maxLengthValue: number;
+        let minLimitValue: number;
+        let maxLimitValue: number;
+        let minLengthValue: number;
+        let alphanumericSize: number;
+        const nameBlackList = /^[^]*$/;
+
+        for (let i = 0; i < field.validators.length; i++) {
+            switch (field.validators[i]) {
+                case 'minLength':
+                    i++;
+                    minLengthValue = field.validators[i];
+                    validators.push(Validators.minLength(minLengthValue));
+                    break;
+
+                case 'maxLength':
+                    i++;
+                    maxLengthValue = field.validators[i];
+                    validators.push(Validators.maxLength(maxLengthValue));
+                    break;
+                case 'min':
+                    i++;
+                    minLimitValue = field.validators[i];
+                    validators.push(Validators.min(minLimitValue));
+                    break;
+                case 'max':
+                    i++;
+                    maxLimitValue = field.validators[i];
+                    validators.push(Validators.max(maxLimitValue));
+                    break;
+
+                case 'noSpace':
+                    validators.push(Validators.pattern(/^\S*$/));
+                    break;
+
+                case 'digitsOnly':
+                    validators.push(Validators.pattern(/^\d*$/));
+                    break;
+
+                case 'number':
+                    validators.push(Validators.pattern(/^((0|[1-9]+)\.)?\d+$/));
+                    break;
+
+                case 'alphanumeric':
+                    validators.push(Validators.pattern(/^[0-9A-Za-z]*$/));
+                    break;
+
+                case 'alphanumericUnderscoreHyphen':
+                    validators.push(Validators.pattern(/^[0-9A-Za-z_-]*$/));
+                    break;
+
+                case 'alphanumericOfSize':
+                    i++;
+                    alphanumericSize = field.validators[i];
+                    validators.push(this.validateAlphanumericOfSize(alphanumericSize));
+                    break;
+
+                case 'alphanumericMinusAndSpace':
+                    validators.push(Validators.pattern(/^[A-Za-z0-9-\s]*$/));
+                    break;
+
+                case 'globalNameValidator':
+                    validators.push(Validators.pattern(nameBlackList));
+                    break;
+
+                case 'localNameValidator':
+                    validators.push(Validators.pattern(nameBlackList));
+                    break;
+
+                case 'emailFormat':
+                    validators.push(Validators.pattern(EMAIL_PATTERN));
+                    break;
+
+                case 'AtMost5Digits2Decimals':
+                    validators.push(Validators.pattern(/^(?:0|([1-9]\d{0,4}))(?:\.\d{1,2})?$/));
+                    break;
+
+                case 'reopeningDateConditionalRequired':
+                    validators.push(this.validateReopeningDate(requestData));
+                    break;
+
+                case 'closingDateConditionalRequired':
+                    validators.push(this.validateClosingDate());
+                    break;
+
+                case 'branchConditionalRequired':
+                    validators.push(this.validateBranch());
+                    break;
+
+                case 'backOfficeConditionalRequired':
+                    validators.push(this.validateBackOffice());
+                    break;
+
+                case 'wsrl31ConditionalRequired':
+                    validators.push(this.validateWsrl31());
+                    break;
+                case 'mandatoryByBusinessType': {
+                    const mandatoryByBusinessTypeControl = this.instantiateMandatoryByBusinessTypeValidator(requestData, field);
+                    this.mandatoryByBusinessTypeControls.push(mandatoryByBusinessTypeControl);
+                    validators.push(mandatoryByBusinessTypeControl.validator);
+                    break;
+                }
+                case 'phoneFormat':
+                    validators.push(this.phoneNumberValidator());
+                    break;
+
+            }
+        }
+        return [validators];
+    }
+
+    validateBranch(): ValidatorFn {
+        return (branchCtrl: AbstractControl): ValidationErrors => {
+            if (!branchCtrl.parent) {
+                return;
+            }
+
+            if (this.locationManagementMandatoryService.isBranchMandatory(branchCtrl) && !branchCtrl.value) {
+                return { required: true };
+            } else {
+                return null;
+            }
+        };
+    }
+
+    validateBackOffice(): ValidatorFn {
+        return (backOfficeCtrl: AbstractControl): ValidationErrors => {
+            if (!backOfficeCtrl.parent) {
+                return;
+            }
+
+            if (this.locationManagementMandatoryService.isBackOfficeMandatory(backOfficeCtrl) && !backOfficeCtrl.value) {
+                return { required: true };
+            } else {
+                return null;
+            }
+        };
+    }
+
+    validateWsrl31(): ValidatorFn {
+        return (wsrl31Ctrl: AbstractControl): ValidationErrors => {
+            if (!wsrl31Ctrl.parent) {
+                return;
+            }
+
+            if (this.locationManagementMandatoryService.isWsrl31Mandatory(wsrl31Ctrl) && !wsrl31Ctrl?.value) {
+                return { required: true };
+            } else {
+                return null;
+            }
+        };
+    }
+
+    validateClosingDate(): ValidatorFn {
+        return (closingDateCtrl: AbstractControl): ValidationErrors => {
+            if (!closingDateCtrl.parent) {
+                return;
+            }
+
+            if (this.locationManagementMandatoryService.isClosingDateMandatory(closingDateCtrl) && !closingDateCtrl.value) {
+                return { required: true };
+            } else {
+                return null;
+            }
+        };
+    }
+
+    validateReopeningDate(requestData: ILocationDetails): ValidatorFn {
+        return (reopeningDateCtrl: AbstractControl): ValidationErrors => {
+            if (!reopeningDateCtrl.parent) {
+                return;
+            }
+            if (
+                !reopeningDateCtrl.value &&
+                this.locationManagementMandatoryService.isReopeningDateMandatory(reopeningDateCtrl, requestData)
+            ) {
+                return { required: true };
+            } else {
+                return null;
+            }
+        };
+    }
+
+    validateAlphanumericOfSize(alphanumericSize: number): ValidatorFn | null {
+        if (alphanumericSize === 4) {
+            return this.check4AlphanumericCharacters();
+        }
+        return null;
+    }
+
+    private phoneNumberValidator(): ValidatorFn {
+        return this.commonValidatorsService.phoneNumberValidator(this.locationManagementFormDataService);
+    }
+
+    private check4AlphanumericCharacters(): ValidatorFn {
+        return (control: AbstractControl): ValidationErrors => {
+            const alphanumeric4Characters = /^[0-9A-Za-z]{4}$/;
+            if (control.value && !alphanumeric4Characters.test(control.value)) {
+                return { alphanumericOfSize: true, requiredSize: 4 };
+            }
+        };
+    }
+
+    private createFormArray(
+        requestData: ILocationDetails,
+        field: LocationAddEditFormField,
+        formBuilder: UntypedFormBuilder,
+        validators: [ValidatorFn[]]
+    ): UntypedFormArray {
+        const ctrlArray = formBuilder.array([]);
+        const [syncValidators] = validators || Array(null);
+
+        if (!!requestData[field.field] && !!requestData[field.field].length) {
+            requestData[field.field].map(el => {
+                const value = el[field.labelToDisplay] ?? el ?? '';
+                ctrlArray.push(formBuilder.control(value, syncValidators));
+            });
+        } else {
+            requestData[field.field] = [];
+
+            ctrlArray.push(formBuilder.control('', syncValidators));
+        }
+        return ctrlArray;
+    }
+
+    private createFormGroup(requestData: ILocationDetails, field: LocationAddEditFormField, profile: ILocationProfile): UntypedFormGroup {
+        const formGroup: UntypedFormGroup = new UntypedFormGroup({});
+
+        field.subFields.forEach((subField: LocationAddEditFormField) => {
+            let validators: [ValidatorFn[]] = null;
+            validators = this.addDynamicRequiredValidator(profile, subField, validators);
+            if (subField.inputType === 'number' || subField.inputType === 'dialogInput') {
+                let defaultValue: string = requestData[subField.fieldContainer]?.[subField.field] ?? '0';
+                if (subField.numberOfDigits) {
+                    defaultValue = Number(defaultValue).toFixed(subField.numberOfDigits);
+                }
+                subField.formControl = new UntypedFormControl(defaultValue, validators[0]);
+            } else {
+                const value = requestData[subField.fieldContainer]?.[subField.field] ?? '';
+                subField.formControl = new UntypedFormControl(value, validators[0]);
+            }
+
+            if (subField.validators) {
+                validators = this.createValidators(subField, requestData);
+                subField.formControl.setValidators(validators[0] || null);
+            }
+            formGroup.addControl(subField.formControlName, subField.formControl);
+        });
+        return formGroup;
+    }
+
+    hasFormValidationErrors(field: any, inEditMode?: boolean, index?: number): boolean {
+        let formCtrl = !isNullOrUndefined(index) && field.saveType === 'array' ? field.formControl.controls[index] : field.formControl;
+        if (formCtrl === undefined) {
+            formCtrl = field;
+        }
+        return !inEditMode ? formCtrl?.touched && formCtrl.invalid : formCtrl?.invalid;
+    }
+
+    getFormValidationErrors(field: any, index?: number, col?: any): any {
+        if (!field.formControl) {
+            return null;
+        }
+
+        if (field.formControl.errors) {
+            // if single control
+            return this.createErrorMessage(field.formControl.errors, field);
+        } else if (
+            !isNullOrUndefined(index) &&
+            !isNullOrUndefined(col) &&
+            field.formControl?.controls?.[index]?.invalid
+        ) {
+            return this.createErrorMessage(field.formControl.controls[index].controls[col.field].errors, col);
+        } else if (
+            !isNullOrUndefined(index) &&
+            field.formControl?.controls?.[index]?.invalid &&
+            field.formControl?.controls?.[index]?.errors
+        ) {
+            // if array
+            return this.createErrorMessage(field.formControl.controls[index].errors, field);
+        }
+        return null;
+    }
+
+    getCellErrorMessage(field: LocationAddEditFormField, errors: any, addEditForm: UntypedFormGroup, index?: number): string {
+        if (!errors || !Array.isArray(errors)) {
+            return null;
+        }
+
+        if (field.inputType === 'multiple-lines' && index >= 0) {
+            let error = errors.find(err => err.fieldName === field.field);
+            if (error) {
+                try {
+                    error = JSON.parse(error.errorMessage);
+                    const value = addEditForm.controls[field.field]['controls'][index].value;
+                    return error[value];
+                } catch {
+                    return error.errorMessage;
+                }
+            } else {
+                return null;
+            }
+        }
+
+        const errorField = errors.find(error => error.fieldName === field.field);
+        return errorField ? errorField.errorMessage : null;
+    }
+
+    createErrorMessage(errors: ValidationErrors, field?: any): string {
+        if (errors.required) {
+            return 'Required field.';
+        } else if (errors.maxlength) {
+            return `Length should be less than or equal to ${errors.maxlength.requiredLength} characters. Current length is ${errors.maxlength.actualLength
+                }.`;
+        } else if (errors.minlength) {
+            return `Length should have at least ${errors.minlength.requiredLength} characters. Current length is ${errors.minlength.actualLength
+                }.`;
+        } else if (errors.max) {
+            return `Maximum value should be less than or equal to ${errors.max.max}. Current value is ${errors.max.actual}.`;
+        } else if (errors.min) {
+            return `Minimum value should be greater than or equal to ${errors.min.min}. Current value is ${errors.min.actual}.`;
+        } else if (errors.validatePhoneNumber || errors.invalidPhone) {
+            return 'This field must contain a valid phone format.';
+        } else if (errors['4letters']) {
+            return 'This field must contain 4 letters.';
+        } else if (errors['2letters2digits']) {
+            return 'This field must contain 2 letters followed by 2 digits.';
+        } else if (errors.pattern && (field.validators.includes('digitsOnly') || field.validators.includes('numericWithLeadingZero'))) {
+            return 'This field must contain only numbers.';
+        } else if (errors.pattern && field.validators.includes('alphanumeric')) {
+            return 'This field must contain only numbers or letters.';
+        } else if (errors.pattern && field.validators.includes('emailFormat')) {
+            return 'This field must contain a valid e-mail address.';
+        } else if (errors.pattern && field.validators.includes('noSpace')) {
+            return 'This field should not have any spaces.';
+        } else if (errors.pattern && field.validators.includes('alphanumericUnderscoreHyphen')) {
+            return 'This field must contain only numbers, letters, underscores or hyphens.';
+        } else if (errors.pattern && field.validators.includes('globalNameValidator')) {
+            return 'This field must contain only numbers, letters, underscores, parenthesis, spaces, hyphens or apostrophes.';
+        } else if (errors.pattern && field.validators.includes('localNameValidator')) {
+            return 'This field contains a character which is not allowed.';
+        } else if (errors.pattern && field.validators.includes('alphanumericMinusAndSpace')) {
+            return 'This field must contain only numbers, letters, minuses or spaces.';
+        } else if (errors['alphanumericOfSize'] && errors['requiredSize']) {
+            return `This field must contain ${errors['requiredSize']} alphanumeric characters.`;
+        } else if (errors.pattern && field.validators.includes('percentage')) {
+            return 'This field must contain a valid percentage number.';
+        } else if (errors.pattern && (field.validators.includes('companyAscii') || field.validators.includes('cityAscii'))) {
+            return 'This field must contain only valid characters.';
+        } else if (errors.pattern && field.validators.includes('AtMost5Digits2Decimals')) {
+            return 'This field must contain only 5 digit numbers and maximum 2 decimals.';
+        } else if (errors.pattern && field.validators.includes('number')) {
+            return 'This field must be a number';
+        } else if (errors?.matDatepickerFilter) {
+            return 'Selected date is not valid.';
+        } else if (errors) {
+            return Object.keys(errors)[0];
+        }
+        return null;
+    }
+
+    getFieldError(field: LocationAddEditFormField, errors: any, isEntityExistent: boolean, addEditForm: UntypedFormGroup, index?: number): string {
+        if (field.inputType === 'multiple-lines' && typeof index === 'undefined') {
+            return null;
+        }
+
+        const backendFieldError = this.getCellErrorMessage(field, errors, addEditForm, index);
+        const hasFrontendError = this.hasFormValidationErrors(field, isEntityExistent, index);
+        const frontendFieldError = this.getFormValidationErrors(field, index);
+
+        if (backendFieldError) {
+            return backendFieldError;
+        } else if (hasFrontendError) {
+            return frontendFieldError;
+        }
+        return null;
+    }
+
+    mapErrorMessages(err: any): IRowError[] {
+        const errorFields = err.error.validationMessages;
+        if (errorFields?.length) {
+            let errorsObject = {};
+            errorFields.map(error => {
+                errorsObject = { ...errorsObject, ...error };
+            });
+            return this.getFormErrors(errorsObject);
+        }
+        return [];
+    }
+
+    getFormErrors(errors: any): IRowError[] {
+        const formErrors = [];
+        Object.keys(errors).forEach(key => {
+            formErrors.push({
+                fieldName: key,
+                errorMessage: errors[key]
+            });
+        });
+        return formErrors;
+    }
+
+    compareObjects(o1: any, o2: any): boolean {
+        if (typeof o1 === 'string' && typeof o2 === 'string') {
+            return o1 === o2;
+        } else if (!!o1 && !!o2 && !!o1.id && !!o2.id) {
+            return o1.id === o2.id;
+        } else if (!!o1 && !!o2 && !!o1.code && !!o2.code) {
+            return o1.code === o2.code;
+        } else if (!!o1 && !!o1.id && typeof o2 === 'number') {
+            return o1.id === o2;
+        } else if (!!o2 && !!o2.id && typeof o1 === 'number') {
+            return o1 === o2.id;
+        } else {
+            return !!o1 && !!o2;
+        }
+    }
+
+    navigateBack(): void {
+        this.router.navigate(['/locations/overview']);
+    }
+
+    private getControlInitialState(requestData: ILocationDetails, field: LocationAddEditFormField): any {
+        if (field.inputType === 'number') {
+            let defaultValue: string = requestData[field?.field] ?? '0';
+            if (field.numberOfDigits) {
+                defaultValue = Number(defaultValue).toFixed(field.numberOfDigits);
+            }
+            return defaultValue;
+        }
+        return requestData[field?.field];
+    }
+
+    openLocationSizeDataDialog(dialog: MatDialog, locationId: number, dialogWidth: string, unitOfMeasure: string): void {
+        dialog.open(LocationManagementViewSizeDetailsDialogComponent, {
+            data: { locationId, unitOfMeasure },
+            panelClass: 'location-size-pop-up',
+            width: dialogWidth,
+            autoFocus: false,
+            restoreFocus: false
+        });
+    }
+
+    mapLocationDetailsToForm(resp: ILocationTransfer, isView?: boolean): ILocationDetails {
+        const securityZone: ILookup = resp?.flightInfo?.securityZone;
+        const schengen: ILookup = resp?.flightInfo?.schengen;
+        const serviceFormat: ILookup = resp?.serviceDetail?.serviceFormat;
+        const kitchenConcept: ILookup = resp?.serviceDetail?.kitchenConcept;
+        const retailMonoBrand: ILookup = resp?.selectedBrands?.retailMonoBrand;
+        const fbMonoBrand: ILookup = resp?.selectedBrands?.fbMonoBrand;
+        const posTech: ILookup = resp?.posDetails?.posTech;
+        const posTechType: ILookup = resp?.posDetails?.posTechType;
+        const channel: ILookup = resp?.channel;
+        const financialShopType: ILookup = resp?.financialShopType;
+        resp.locationOperationalSize = resp.locationOperationalSize || { totalOperationalSpace: 0.00, effectiveDate: '' };
+
+        if (securityZone?.code) {
+            securityZone.label = this.helperService.setLabelOnEntity(securityZone, ['code']);
+        }
+        if (schengen?.code) {
+            schengen.label = this.helperService.setLabelOnEntity(schengen, ['code']);
+        }
+        if (serviceFormat?.code) {
+            serviceFormat.label = this.helperService.setLabelOnEntity(serviceFormat, ['code', 'description']);
+        }
+        if (kitchenConcept?.code) {
+            kitchenConcept.label = this.helperService.setLabelOnEntity(kitchenConcept, ['code', 'description']);
+        }
+        if (retailMonoBrand?.code) {
+            retailMonoBrand.label = this.helperService.setLabelOnEntity(retailMonoBrand, ['code', 'description']);
+        }
+        if (fbMonoBrand?.code) {
+            fbMonoBrand.label = this.helperService.setLabelOnEntity(fbMonoBrand, ['code', 'description']);
+        }
+        if (posTech?.code) {
+            posTech.label = this.helperService.setLabelOnEntity(posTech, ['code']);
+        }
+        if (posTechType?.code) {
+            posTechType.label = this.helperService.setLabelOnEntity(posTechType, ['code']);
+        }
+        if (channel?.code) {
+            channel.label = this.helperService.setLabelOnEntity(channel, isView ? ['shortCode', 'code'] : ['shortCode', 'code', 'description']);
+        }
+        if (financialShopType?.code) {
+            financialShopType.label = this.helperService.setLabelOnEntity(financialShopType, ['shortCode', 'code']);
+        }
+
+        if ((resp.contactDetails?.contactNumber?.length > 1 && resp.contactDetails.contactNumberPrefix) && !resp.contactDetails.contactNumber.startsWith(resp.contactDetails.contactNumberPrefix)) {
+            resp.contactDetails.contactNumber =resp.contactDetails.contactNumberPrefix + resp.contactDetails.contactNumber;
+        }
+
+        return {
+            ...resp,
+            region: {
+                ...resp.company?.region,
+                label: this.helperService.setLabelOnEntity(resp.company?.region, ['code', 'name'], 'shortName')
+            },
+            subregion: {
+                ...resp.company?.subregion,
+                label: this.helperService.setLabelOnEntity(resp.company?.subregion, ['code', 'name'], 'shortName')
+            },
+            cluster: {
+                ...resp.cluster,
+                label: this.helperService.setLabelOnEntity(resp.cluster, ['code', 'name'])
+            },
+            division: {
+                ...resp.division,
+                label: this.helperService.setLabelOnEntity(resp.division, ['code', 'name'])
+            },
+            lastLocationStatus: resp.locationStatus,
+            company: resp.company ? { ...resp.company, label: this.helperService.setLabelOnEntity(resp.company, ['code', 'name']) } : null,
+            country: resp.country ? { ...resp.country, label: this.helperService.setLabelOnEntity(resp.country, ['code', 'name']) } : null,
+            city: resp.city ? { ...resp.city, label: this.helperService.setLabelOnEntity(resp.city, ['name']) } : null,
+            branch: resp.branch ? { ...resp.branch, label: this.helperService.setLabelOnEntity(resp.branch, ['code', 'name']) } : null,
+            backOffice: resp.backOffice
+                ? { ...resp.backOffice, label: this.helperService.setLabelOnEntity(resp.backOffice, ['code', 'name']) }
+                : null,
+            localSellingCurrency: resp.localSellingCurrency
+                ? {
+                    ...resp.localSellingCurrency,
+                    label: this.helperService.setLabelOnEntity(resp.localSellingCurrency, ['code', 'description'])
+                }
+                : null,
+            localReportingCurrency: resp.localReportingCurrency
+                ? {
+                    ...resp.localReportingCurrency,
+                    label: this.helperService.setLabelOnEntity(resp.localReportingCurrency, ['code', 'description'])
+                }
+                : null,
+            channel: resp.channel
+                ? {
+                    ...resp.channel,
+                    label: this.helperService.setLabelOnEntity(resp.channel, isView ? ['shortCode', 'code'] : ['shortCode', 'code', 'description'])
+                }
+                : null,
+            financialShopType: resp.financialShopType
+                ? {
+                    ...resp.financialShopType,
+                    label: this.helperService.setLabelOnEntity(resp.financialShopType, ['shortCode', 'code'])
+                }
+                : null,
+            operation: resp.operation
+                ? { ...resp.operation, label: this.helperService.setLabelOnEntity(resp.operation, ['code', 'name']) }
+                : null,
+            airport: resp.airport ? { ...resp.airport, label: this.helperService.setLabelOnEntity(resp.airport, ['iata', 'name']) } : null,
+            terminal: resp.terminal
+                ? { ...resp.terminal, label: this.helperService.setLabelOnEntity(resp.terminal, ['code', 'name']) }
+                : null,
+            shopSize: {
+                totalCommercialSpace: resp?.locationOperationalSize?.totalOperationalSpace || 0.0,
+                totalContractualSpace: resp['totalContractualSpace'],
+                totalSqm: resp['totalSqm']
+            },
+            workingDays: this.configureWorkingDays(resp),
+            isreopeningDate: !!resp.reopeningDate,
+            locationMisCode: resp?.misCodes?.locationMisCode,
+            countryMisCode: resp?.misCodes?.countryMisCode,
+            branchMisCode: resp?.misCodes?.branchMisCode,
+            backofficeMisCode: resp?.misCodes?.backofficeMisCode,
+            securityZone: securityZone,
+            concourse: resp?.flightInfo?.concourse,
+            gate: resp?.flightInfo?.gate,
+            schengen: schengen,
+            serviceFormat: serviceFormat,
+            kitchenConcept: kitchenConcept,
+            locationBrand: resp?.selectedBrands?.locationBrand,
+            avoltaBrand: resp?.selectedBrands?.avoltaBrand,
+            avoltaFbBrand: resp?.selectedBrands?.avoltaFbBrand,
+            avoltaHybridBrand: resp?.selectedBrands?.avoltaHybridBrand,
+            retailMonoBrand: retailMonoBrand,
+            fbMonoBrand: fbMonoBrand,
+            posTech: posTech,
+            posTechType: posTechType,
+            posNo: resp?.posDetails?.posNo,
+            address: resp?.contactDetails?.address,
+            postCode: resp?.contactDetails?.postCode,
+            contactNumberPrefix: resp?.contactDetails?.contactNumberPrefix,
+            contactNumber: resp?.contactDetails?.contactNumber,
+            contactEmail: resp?.contactDetails?.contactEmail,
+            gpsInformation: {
+                gpsLat: resp?.contactDetails?.gpsLat,
+                gpsLong: resp?.contactDetails?.gpsLong
+            },
+            wsrl1: resp?.reportingAttributes?.wsrl1,
+            wsrl2: resp?.reportingAttributes?.wsrl2,
+            wsrl3: {
+                wsrl3Main: resp?.reportingAttributes?.wsrl3,
+                wsrl3_1: resp?.reportingAttributes?.wsrl3?.split(';')[0],
+                wsrl3_2: resp?.reportingAttributes?.wsrl3?.split(';')[1],
+                wsrl3_3: resp?.reportingAttributes?.wsrl3?.split(';')[2],
+            },
+            reportingActiveStatus: resp?.reportingAttributes?.reportingActiveStatus,
+            contractEndDate: resp?.reportingAttributes?.contractEndDate,
+            isFranchise: resp?.reportingAttributes?.isFranchise,
+            reasonMessages: resp.reasonMessages,
+            categories: this.helperService.addLabelAndSortByCode(resp.categories || [], ['code', 'description'])
+        };
+    }
+
+
+    configureWorkingDays(resp: ILocationDetails): IWorkingDay[] {
+        const workingDaysClone = _cloneDeep(WORKING_DAYS_DEFAULT_VALUES);
+        if (!resp?.workingDays) {
+            resp.workingDays = resp?.locationWorkingDays;
+        }
+        const workingDays = workingDaysClone.map(day => {
+            const scheduledDay = resp?.workingDays?.find(respDay => respDay?.workingDay === day?.workingDay);
+            if (scheduledDay) {
+                scheduledDay.open = true;
+                return scheduledDay;
+            } else {
+                day.open = false;
+                return day;
+            }
+        });
+        return workingDays;
+    }
+
+    instantiateMandatoryByBusinessTypeValidator(requestData: ILocationDetails, field: LocationAddEditFormField): LocationMandatoryByBusinessTypeValidatorModel {
+        let currentRequestData: ILocationDetails = requestData;
+        const locationManagementMandatoryService = this.injector.get(LocationManagementMandatoryService);
+
+        const validator: ValidatorFn = (fieldControl: AbstractControl): ValidationErrors | null => {
+            if (!fieldControl.parent) {
+                return;
+            }
+
+            if (locationManagementMandatoryService.isFieldMandatoryByBusinessType(field, currentRequestData) && !fieldControl.value) {
+                return field.inputType === 'radio' && typeof fieldControl.value === 'boolean' ? null : { required: true };
+            }
+            return null;
+        };
+
+        function setNewLocationDetails(newLocationDetails: ILocationDetails) {
+            currentRequestData = newLocationDetails;
+        }
+
+        return { validator, setNewLocationDetails };
+    }
+
+    removeZero($event: any, addEditForm: UntypedFormGroup, field: LocationAddEditFormField, subfield?: LocationAddEditFormField): void {
+        if (Number($event?.target?.value) !== 0
+            || (field?.inputType !== 'number' && !['number', 'dialogInput'].includes(subfield?.inputType))) {
+            return;
+        }
+        if (!field.subFields) {
+            addEditForm.controls[field.formControlName].setValue(null);
+        } else {
+            const parentControl: UntypedFormArray = addEditForm.controls[field.field] as UntypedFormArray;
+            parentControl.controls[subfield.field].setValue(null);
+        }
+    }
+
+    handleNumberOfDigits(value, field: LocationAddEditFormField) {
+        if (field.numberOfDigits >= 0) {
+            value = Number(value).toFixed(field.numberOfDigits);
+        }
+        return value;
+    }
+
+    handleNegativeValue(value, field: LocationAddEditFormField) {
+        if (field.preventNegativeValue && Number(value) < 0) {
+            value = Math.abs(value);
+        }
+        return value;
+    }
+}
+

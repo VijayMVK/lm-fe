@@ -1,0 +1,18 @@
+<div *ngIf="rightPanelInfo">
+    <jhi-location-loyalty-panel-header [rightPanelData]="rightPanelInfo"
+        [isView]="!isEditMode"></jhi-location-loyalty-panel-header>
+
+    <ng-container *ngIf="isEditMode; then editMode; else viewMode">
+    </ng-container>
+
+    <ng-template #editMode>
+        <app-location-loyalty-panel-edit-mode [rightPanelInfo]="rightPanelInfo">
+        </app-location-loyalty-panel-edit-mode>
+    </ng-template>
+    <ng-template #viewMode>
+        <app-location-loyalty-panel-view-mode [rightPanelInfo]="rightPanelInfo">
+        </app-location-loyalty-panel-view-mode>
+    </ng-template>
+
+    <jhi-location-loyalty-panel-footer [rightPanelData]="rightPanelInfo" [isView]="!isEditMode"></jhi-location-loyalty-panel-footer>
+</div>

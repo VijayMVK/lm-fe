@@ -1,0 +1,19 @@
+<p-toast #toast position='bottom-center' styleClass="location-management-toast"/>
+<div class="d-flex justify-content-between align-items-baseline og-header">
+    <div class="d-flex align-items-center">
+        <h4 class="red-border me-3">
+            Organic Growth Overview
+        </h4>
+    </div>
+
+    <span class="mt-3">
+        <span class="fw-700">Cut Off Date : </span>
+        <span id="cutOffDateLabel" class="me-3">{{currentPeriod?.cutOffDate | date : 'fullDate'}}</span>
+        <span class="red red-underline me-3" [pTooltip]="CLOSED_STATUS_TOOLTIP" tooltipPosition="bottom"
+            [tooltipDisabled]="!CLOSED_STATUS_TOOLTIP" tooltipStyleClass="og-tooltip">{{ statusByEntries }}</span>
+        <button mat-button color="primary" *ngIf="CLOSE_ACTION | actionVisibility:currentPeriod" class="grid-btn"
+            (click)="performBulkUpdate(CLOSE_ACTION)">Bulk Close</button>
+        <button mat-button color="primary" *ngIf="REOPEN_ACTION | actionVisibility:currentPeriod" class="grid-btn"
+            (click)="performBulkUpdate(REOPEN_ACTION)">Bulk Reopen</button>
+    </span>
+</div>

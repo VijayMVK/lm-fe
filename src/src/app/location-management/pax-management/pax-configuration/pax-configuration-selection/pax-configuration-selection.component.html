@@ -1,0 +1,217 @@
+<div class="card widget-card">
+    <form #configurationSelectionForm="ngForm">
+      <div class="d-flex justify-content-between align-items-center pb-3 pb-md-0">
+        <div class="pe-0">Configuration level:</div>
+            <mat-radio-group
+            name="configurationInput"
+            #configurationInput="ngModel"
+            [(ngModel)]="selectedConfigurationLevel"
+            required
+            (change)="onConfigurationLevelChange()"
+        >
+            <mat-radio-button *ngFor="let configuration of configurationLevelOptions" [value]="configuration.value" class="radio-btn pe-2">
+                {{ configuration.label }}
+            </mat-radio-button>
+        </mat-radio-group>
+        </div>
+        <div *ngIf="isSubregionVisible()" class="d-flex align-items-baseline pb-3 pb-md-0">
+            <div class="col-3">Subregion:</div>
+            <div class="w-100">
+              <mat-form-field class="col w-100 font-size-12">
+                <mat-label>Select Subregion</mat-label>
+                <input matInput name="subregionInput" #subregionInput="ngModel" [(ngModel)]="selectedSubregion"
+                    [disabled]="isSubregionDisabled()" required [matAutocomplete]="subregionAutocomplete"
+                    (focus)="onAutocompleteFocus('visibleSubregions', 'subregions')"
+                    (keyup)="onAutocompleteSearch('visibleSubregions', 'subregions', $event)"
+                    (blur)="onAutocompleteBlur(selectedSubregion, 'clearSubregionAndSubfields')" />
+                <mat-autocomplete
+                    #subregionAutocomplete="matAutocomplete"
+                    (optionSelected)="onSubregionChange()"
+                    [displayWith]="searchDisplayFn"
+                    class="small-font-size-panel overflow-auto"
+                >
+                    <mat-option *ngFor="let subregion of visibleSubregions; trackBy: locationManagementTrackByService.trackById" [value]="subregion">
+                        {{subregion.label}}
+                    </mat-option>
+                </mat-autocomplete>
+                <button
+                    *ngIf="!!selectedSubregion && !isSubregionDisabled()"
+                    matSuffix
+                    mat-icon-button
+                    aria-label="Clear"
+                    (click)="clearSubregionAndSubfields()"
+                >
+                    <mat-icon class="close-icon">close</mat-icon>
+                </button>
+            </mat-form-field>
+
+            <mat-error *ngIf="subregionInput.touched && subregionInput.invalid && subregionInput.errors.required" class="inline-error">
+              This field is required.
+          </mat-error>
+            </div>
+
+        </div>
+
+        <div *ngIf="isCountryVisible()" class="d-flex align-items-baseline pb-3 pb-md-0">
+            <div class="col-3">Country:</div>
+            <div class="w-100">
+              <mat-form-field
+              class="col w-100 font-size-12"
+              matTooltip="You must first choose a subregion"
+              [matTooltipDisabled]="selectedSubregion"
+              matTooltipPosition="above"
+          >
+              <mat-label>Select Country</mat-label>
+              <input
+                  matInput
+                  name="countryInput"
+                  #countryInput="ngModel"
+                  [(ngModel)]="selectedCountry"
+                  [disabled]="isCountryDisabled()"
+                  required
+                  [matAutocomplete]="countryAutocomplete"
+                  (focus)="onAutocompleteFocus('visibleCountries', 'countries')"
+                  (keyup)="onAutocompleteSearch('visibleCountries', 'countries', $event)"
+                  (blur)="onAutocompleteBlur(selectedCountry, 'clearCountryAndSubfields')"
+              />
+              <mat-autocomplete
+                  #countryAutocomplete="matAutocomplete"
+                  (optionSelected)="onCountryChange()"
+                  [displayWith]="searchDisplayFn"
+                  class="small-font-size-panel overflow-auto"
+              >
+                  <mat-option
+                      *ngFor="let country of visibleCountries; trackBy: locationManagementTrackByService.trackById"
+                      [value]="country"
+                  >
+                      {{ country.label }}
+                  </mat-option>
+              </mat-autocomplete>
+
+              <button
+                  *ngIf="!!selectedCountry && !isCountryDisabled()"
+                  matSuffix
+                  mat-icon-button
+                  aria-label="Clear"
+                  (click)="clearCountryAndSubfields()"
+              >
+                  <mat-icon class="close-icon">close</mat-icon>
+              </button>
+          </mat-form-field>
+          <mat-error *ngIf="countryInput.touched && countryInput.invalid && countryInput.errors.required" class="inline-error">
+            This field is required.
+        </mat-error>
+            </div>
+        </div>
+
+        <div *ngIf="isCompanyVisible()" class="d-flex align-items-baseline pb-3 pb-md-0">
+            <div class="col-3">Company:</div>
+            <div class="w-100">
+              <mat-form-field
+              class="col w-100 font-size-12"
+              matTooltip="You must first choose a country"
+              [matTooltipDisabled]="selectedCountry"
+              matTooltipPosition="above"
+          >
+              <mat-label>Select Company</mat-label>
+              <input
+                  matInput
+                  name="companyInput"
+                  #companyInput="ngModel"
+                  [(ngModel)]="selectedCompany"
+                  [disabled]="isCompanyDisabled()"
+                  required
+                  [matAutocomplete]="companyAutocomplete"
+                  (focus)="onAutocompleteFocus('visibleCompanies', 'companies')"
+                  (keyup)="onAutocompleteSearch('visibleCompanies', 'companies', $event)"
+                  (blur)="onAutocompleteBlur(selectedCompany, 'clearCompanyAndSubfields')"
+              />
+              <mat-autocomplete
+                  #companyAutocomplete="matAutocomplete"
+                  (optionSelected)="onCompanyChange()"
+                  [displayWith]="searchDisplayFn"
+                  class="small-font-size-panel overflow-auto"
+              >
+                  <mat-option
+                      *ngFor="let company of visibleCompanies; trackBy: locationManagementTrackByService.trackById"
+                      [value]="company"
+                  >
+                      {{ company.label }}
+                  </mat-option>
+              </mat-autocomplete>
+              <button
+                  *ngIf="!!selectedCompany && !isCompanyDisabled()"
+                  matSuffix
+                  mat-icon-button
+                  aria-label="Clear"
+                  (click)="clearCompanyAndSubfields()"
+              >
+                  <mat-icon class="close-icon">close</mat-icon>
+              </button>
+          </mat-form-field>
+          <mat-error *ngIf="companyInput.touched && companyInput.invalid && companyInput.errors.required" class="inline-error">
+            This field is required.
+        </mat-error>
+            </div>
+        </div>
+
+        <div *ngIf="isOperationVisible()" class="d-flex align-items-baseline pb-3 pb-md-0">
+            <div class="col-3">Operation:</div>
+            <div class="w-100">
+              <mat-form-field
+              class="col w-100 font-size-12"
+              matTooltip="You must first choose a company"
+              [matTooltipDisabled]="isOperationTooltipDisabled()"
+              matTooltipPosition="above"
+          >
+              <mat-label>Select Operation</mat-label>
+              <input
+                  matInput
+                  name="operationInput"
+                  #operationInput="ngModel"
+                  [(ngModel)]="selectedOperation"
+                  [disabled]="isOperationDisabled()"
+                  required
+                  [matAutocomplete]="operationAutocomplete"
+                  (focus)="onAutocompleteFocus('visibleOperations', 'operations')"
+                  (keyup)="onAutocompleteSearch('visibleOperations', 'operations', $event)"
+                  (blur)="onAutocompleteBlur(selectedOperation, 'clearOperationAndSubfields')"
+              />
+              <mat-autocomplete #operationAutocomplete="matAutocomplete" [displayWith]="searchDisplayFn" class="small-font-size-panel overflow-auto">
+                  <mat-option
+                      *ngFor="let operation of visibleOperations; trackBy: locationManagementTrackByService.trackById"
+                      [value]="operation"
+                  >
+                      {{ operation.label }}
+                  </mat-option>
+              </mat-autocomplete>
+              <button
+                  *ngIf="!!selectedOperation && !isOperationDisabled()"
+                  matSuffix
+                  mat-icon-button
+                  aria-label="Clear"
+                  (click)="clearOperationAndSubfields()"
+              >
+                  <mat-icon class="close-icon">close</mat-icon>
+              </button>
+          </mat-form-field>
+          <mat-error *ngIf="operationInput.touched && operationInput.invalid && operationInput.errors.required" class="inline-error">
+            This field is required.
+        </mat-error>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end pt-3">
+            <div
+                [matTooltip]="'Make sure all fields are completed'"
+                [matTooltipPosition]="'above'"
+                [matTooltipDisabled]="configurationSelectionForm.valid"
+            >
+                <button mat-raised-button color="primary" [disabled]="isViewDisabled()" (click)="emitConfiguration()">
+                    <fa-icon [icon]="'eye'" class="icon-size"> </fa-icon>
+                    &nbsp; View Configuration
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

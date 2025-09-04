@@ -1,0 +1,196 @@
+<lm-jhi-alert></lm-jhi-alert>
+<p-overlayPanel #overlayPanelUserFilters appendTo="body" styleClass="location-closable-panel">
+    <jhi-user-filters [userFilters]="userFilters" (onUserFiltersSave)="saveUserFilters($event)">
+    </jhi-user-filters>
+</p-overlayPanel>
+<div class="d-flex justify-content-between align-items-center pb-2">
+    <span>
+        <jhi-loyalty-overview-global-search></jhi-loyalty-overview-global-search>
+    </span>
+    <span>
+        <button mat-button color="primary" class="grid-btn clear-filters-btn" (click)="overlayPanelUserFilters.toggle($event)"
+            matTooltip="Select the columns visible in the Location table" matTooltipPosition="above">
+            <mat-icon>desktop_windows</mat-icon> Show/Hide Columns
+        </button>
+        <button mat-button id="clearFiltersButton" color="warn" class="grid-btn clear-filters-btn" (click)="clearFilters()"
+            matTooltip="Remove any filters set in the Location table" matTooltipPosition="above">
+            <fa-icon class="pe-2" [icon]="'filter'"></fa-icon>
+            <span>Clear filters</span>
+        </button>
+    </span>
+</div>
+<p-table
+    id="loyaltyTable"
+    #loyaltyTable
+    styleClass="p-datatable-striped"
+    [value]="tableRows"
+    [columns]="allCols"
+    [scrollable]="isScrollable"
+    scrollHeight="500px"
+    [paginator]="!!tableRows.length"
+    [rows]="rowsPerPage"
+    [totalRecords]="totalRecords"
+    [rowTrackBy]="rowTrackById"
+    [lazy]="true"
+    (onLazyLoad)="lazyLoad($event)"
+    [reorderableColumns]="true"
+    filterDelay="1000"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [loading]="loading$ | async"
+>
+    <ng-template pTemplate="header" let-columns>
+        <tr class="header-labels-row">
+            <th *ngFor="let col of columns; trackBy: trackByField"
+                scope="col"
+                class="wrapper-column" [pSortableColumn]="col.sortField"
+                pFrozenColumn [frozen]="col.frozen"
+                pReorderableColumn
+                [pReorderableColumnDisabled]="!col.reorderable"
+                [style]="{ 'min-width': col.columnSize ? col.columnSize + 'px' : '40px' }">
+                <div class="d-flex justify-content-between align-items-center header-wrapper">
+                    <div class="header-text">
+                        {{col.header}}
+                    </div>
+                    <p-sortIcon *ngIf="col.sortable" class="float-end" [field]="col.sortField"> </p-sortIcon>
+                </div>
+            </th>
+        </tr>
+        <tr class="header-filter-row">
+            <th
+                *ngFor="let col of columns; trackBy: trackByField"
+                scope="col"
+                [ngSwitch]="col.filterType"
+                alignFrozen="left"
+                pFrozenColumn
+                [frozen]="col.frozen"
+                style="min-width: 40px"
+            >
+                <div *ngSwitchCase="FILTER_TYPE.MULTISELECT" class="aligned-filter">
+                    <p-multiSelect
+                        #multiselectFilters
+                        [options]="this[col.filterOptions]"
+                        optionLabel="label"
+                        optionValue="value"
+                        defaultLabel="Select..."
+                        appendTo="body"
+                        [style]="{ width: '100%' }"
+                        [(ngModel)]="filters[col.filterField]"
+                        filterPlaceHolder="Type To Search"
+                        class="location-management-multiselect"
+                        [panelStyleClass]="'location-module-multiselect'"
+                        (onChange)="loyaltyTable.filter($event.value, col.filterField, 'equals'); isSearchFilter = true"
+                        maxSelectedLabels="0"
+                    >
+                    <ng-template let-item pTemplate="item">
+                        <span>{{ item.label }}</span>
+                    </ng-template>
+                    </p-multiSelect>
+                </div>
+
+                <div *ngSwitchCase="FILTER_TYPE.TEXT">
+                    <input
+                        pInputText
+                        class="filter-input"
+                        type="text"
+                        placeholder="Type to Search..."
+                        (input)="loyaltyTable.filter($event.target.value, col.filterField, 'contains'); isSearchFilter = true"
+                        [(ngModel)]="filters[col.filterField]"
+                    />
+                </div>
+                <div *ngSwitchCase="FILTER_TYPE.DATE_RANGE">
+                    <p-calendar
+                        #calendarFilters
+                        appendTo="body"
+                        selectionMode="range"
+                        readonlyInput="true"
+                        monthNavigator="true"
+                        showButtonBar="true"
+                        placeholder="Select Range..."
+                        [showOtherMonths]="false"
+                        [(ngModel)]="filters[col.filterField]"
+                        todayButtonStyleClass="primary-calendar-button"
+                        clearButtonStyleClass="secondary-calendar-button"
+                        dateFormat="dd/mm/yy"
+                        (onSelect)="loyaltyTable.filter($event, col.filterField, 'contains'); isSearchFilter = true"
+                        (onClearClick)="loyaltyTable.filter($event, col.filterField, 'contains'); isSearchFilter = true"
+                    >
+                    </p-calendar>
+                </div>
+            </th>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-columns="columns" let-row>
+        <tr class="row-height" [ngClass]="{'selected-row': rightPanelSelection?.id === row?.locationId}">
+            <td
+                *ngFor="let col of columns; trackBy: trackByField"
+                [ngSwitch]="col.type"
+                alignFrozen="left"
+                pFrozenColumn
+                [frozen]="col.frozen"
+            >
+                <div *ngSwitchCase="'buttons'">
+                    <div class="d-flex justify-content-around">
+                        <div matTooltip="View Location Loyalty Properties" matTooltipPosition="above">
+                            <button class="icon-btn" (click)="openRightPanel(row.locationId, RIGHT_PANEL_OPENING_MODS.VIEW)">
+                                <fa-icon [icon]="'eye'"></fa-icon>
+                            </button>
+                        </div>
+
+                        <mat-divider [vertical]="true"></mat-divider>
+
+                        <div matTooltip="Edit Location Loyalty Properties" matTooltipPosition="above">
+                            <button class="icon-btn" (click)="openRightPanel(row.locationId, RIGHT_PANEL_OPENING_MODS.EDIT)">
+                                <fa-icon [icon]="'edit'"></fa-icon>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div *ngSwitchCase="'date'" [matTooltip]="row[col.field] | date: 'dd/MM/yyyy'" [matTooltipPosition]="'above'">
+                    {{ row[col.field] | date: 'dd/MM/yyyy' }}
+                </div>
+
+                <div *ngSwitchCase="'boolean'" [matTooltip]="row[col.field] | yesNo" [matTooltipPosition]="'above'">
+                    {{ row[col.field] | yesNo }}
+                </div>
+
+                <div *ngSwitchCase="'brandsDialog'">
+                    <a class="href-style" (click)="openBrandsDialog(row)">
+                        {{row[col.field]}}
+                    </a>
+                </div>
+
+                <div *ngSwitchCase="'hyperlink'">
+                    <a [href]="row[col.field]?.startsWith('http') ? row[col.field] : 'https://' + row[col.field]" target="_blank">
+                        {{row[col.field]}}
+                    </a>
+                </div>
+
+                <div *ngSwitchDefault>
+                    <div [style]="{ 'max-width': col.columnSize ? col.columnSize - 20 + 'px' : '40px' }" class="limited-text">
+                        <span [matTooltip]="row[col.field] | removeUnderscorePipe" [matTooltipPosition]="'above'">
+                            {{ row[col.field] | removeUnderscorePipe }}
+                        </span>
+                    </div>
+
+                </div>
+            </td>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+        <tr>
+            <td [attr.colspan]="allCols.length" *ngIf="!totalRecords">
+                <span class="no-record-text"> No requests found. </span>
+            </td>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="paginatorright">
+        <div *ngIf="tableRows?.length">
+            <b>{{ firstRecord }} - {{ lastRecord }}</b> out of <b>{{ totalRecords }}</b>
+            records
+        </div>
+    </ng-template>
+</p-table>
+

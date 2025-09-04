@@ -1,0 +1,250 @@
+<div class="tight-container m-3">
+    <div class="d-flex justify-content-between">
+        <h4 class="red-border">
+            {{ operationDescription }}
+        </h4>
+        <div class="d-flex">
+            <button mat-raised-button color="warn" class="action-button" (click)="navigateBack()">
+                <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp; Back
+            </button>
+            <div class="ms-1" [matTooltip]="FIELDS_CORRECTLY_FILLED_IN" matTooltipPosition="above" [matTooltipDisabled]="addEditForm.valid">
+                <button class="action-button me-0" mat-raised-button color="primary" (click)="save()" [disabled]="addEditForm.pristine || !addEditForm.valid">
+                    <fa-icon [icon]="'save'"></fa-icon>&nbsp; Save
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <lm-jhi-alert></lm-jhi-alert>
+    </div>
+    <div *ngIf="operationDescription" class="card widget-card">
+        <form>
+            <div *ngFor="let field of fields">
+                <div
+                    class="row"
+                    [ngClass]="{
+                        'greyed-out': field.field | isFieldDisabledOperations:addEditForm:requestData,
+                        'error-cell': field | hasCellError: formErrors : addEditForm
+                    }"
+                >
+                    <div class="d-flex col-4 align-items-end pb-1">
+                        <div class="d-flex pe-2" [matTooltip]="field.tooltip" [matTooltipPosition]="'above'">
+                            <mat-icon class="info-icon">info</mat-icon>
+                        </div>
+                        <span class="font-size-14">
+                            {{ field.label }}
+                            <span *ngIf="field.mandatory" class="red">*</span>
+                        </span>
+                    </div>
+                    <div class="col-5 align-self-center" [ngSwitch]="field.inputType">
+                        <div *ngSwitchCase="'text'">
+                            <span *ngIf="!operationId; then isNewOperation; else isExistingOperation"></span>
+                            <ng-template #isNewOperation>
+                                <mat-form-field class="w-100" [floatLabel]="'never'">
+                                    <input
+                                        id="{{ field.formControlName }}"
+                                        matInput
+                                        type="text"
+                                        [name]="field.formControlName"
+                                        placeholder="Type..."
+                                        (keyup)="onFieldChange(field, $event)"
+                                        [formControl]="field.formControl"
+                                        (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                    />
+                                </mat-form-field>
+                            </ng-template>
+                            <ng-template #isExistingOperation>
+                                <div class="d-flex align-items-end">
+                                    <span class="w-25">
+                                        {{ requestData[field.simpleLabel] }}
+                                    </span>
+                                    <mat-form-field class="w-75" [floatLabel]="'never'">
+                                        <input
+                                            id="{{ field.formControlName }}"
+                                            matInput
+                                            type="text"
+                                            [name]="field.formControlName"
+                                            placeholder="Type..."
+                                            (keyup)="onFieldChange(field, $event)"
+                                            [formControl]="field.formControl"
+                                            (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                        />
+                                    </mat-form-field>
+                                </div>
+                            </ng-template>
+                            <div *ngSwitchCase="false">
+                                <mat-form-field *ngSwitchCase="'text'" class="w-100" [floatLabel]="'never'">
+                                    <input
+                                        id="{{ field.formControlName }}"
+                                        matInput
+                                        type="text"
+                                        [name]="field.formControlName"
+                                        placeholder="Type..."
+                                        (keyup)="onFieldChange(field, $event)"
+                                        [formControl]="field.formControl"
+                                        (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                    />
+                                </mat-form-field>
+                            </div>
+                        </div>
+
+                        <div class="w-100" *ngSwitchCase="'multiselect'">
+                            <ng-select
+                                id="{{ field.formControlName }}"
+                                #ngSelect
+                                class="ng-select"
+                                multiple="true"
+                                [placeholder]="(field.field | isFieldDisabledOperations:addEditForm:requestData) ? '' : 'Select...'"
+                                [items]="this[field.options]"
+                                [virtualScroll]="true"
+                                [closeOnSelect]="false"
+                                [compareWith]="configurationFormService.compareObjects"
+                                [appendTo]="'body'"
+                                [clearOnBackspace]="false"
+                                [clearSearchOnAdd]="true"
+                                [formControl]="field.formControl"
+                                (change)="onFieldChange(field, $event)"
+                                (focus)="onAutocompleteSearch(field, '')"
+                                (search)="onAutocompleteSearch(field, $event)"
+                            >
+                                <ng-template ng-header-tmp>
+                                    <mat-checkbox (change)="onFieldSelectAll(field, $event)" [checked]="allOptionsSelected(field)">
+                                        {{ allOptionsSelected(field) ? 'Deselect' : 'Select' }} All
+                                    </mat-checkbox>
+                                </ng-template>
+                                <ng-template ng-option-tmp let-item="item">
+                                    <mat-checkbox [checked]="isOptionSelected(field, item)">
+                                        {{ item.label }}
+                                    </mat-checkbox>
+                                </ng-template>
+                                <ng-template ng-multi-label-tmp let-items="items">
+                                    <div class="ng-value">
+                                        <span class="ng-value-label">{{
+                                            items.length > 1 ? items.length + ' items selected' : items[0].label
+                                        }}</span>
+                                    </div>
+                                </ng-template>
+                            </ng-select>
+                        </div>
+
+                        <mat-form-field *ngSwitchCase="'autocomplete'" class="w-100 font-size-14">
+                            <input
+                                id="{{ field.formControlName }}"
+                                matInput
+                                jhiLMPreventUnwantedKeys
+                                placeholder="Type to Search"
+                                [matAutocomplete]="generalAutocomplete"
+                                [formControl]="field.formControl"
+                                (focus)="onAutocompleteSearch(field, $event)"
+                                (keyup)="onAutocompleteSearch(field, $event)"
+                                (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                            />
+                            <mat-autocomplete
+                                #generalAutocomplete="matAutocomplete"
+                                (optionSelected)="onFieldChange(field, $event.option)"
+                                [displayWith]="configurationFormService.searchDisplayFn"
+                                class="overflow-auto"
+                            >
+                                <mat-option
+                                    *ngFor="let option of this[field.options]; trackBy:locationManagementTrackByService.trackByVariousProperties"
+                                    [value]="option"
+                                >
+                                    {{ field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                </mat-option>
+                            </mat-autocomplete>
+
+                            <button
+                                *ngIf="field?.formControl?.value && !(field.field | isFieldDisabledOperations:addEditForm:requestData)"
+                                matSuffix
+                                mat-icon-button
+                                aria-label="Clear"
+                                (click)="clearField(field, $event); $event.preventDefault(); $event.stopPropagation()"
+                            >
+                                <mat-icon class="close-icon">close</mat-icon>
+                            </button>
+                        </mat-form-field>
+
+                        <mat-form-field *ngSwitchCase="'multiple-lines'" class="w-100" [floatLabel]="'never'">
+                            <input
+                                id="{{ field.formControlName }}"
+                                matInput
+                                jhiLMPreventUnwantedKeys
+                                placeholder="Type to Search"
+                                [matAutocomplete]="generalAutocomplete"
+                                [(ngModel)]="this[field.multipleInputName]"
+                                name="multipleInput"
+                                [disabled]="(field.field | isFieldDisabledOperations:addEditForm:requestData)"
+                                (focus)="onAutocompleteSearch(field, $event)"
+                                (keyup)="onAutocompleteSearch(field, $event)"
+                                (blur)="onFieldBlur(field, $event, this[field.multipleInputName])"
+                            />
+                            <mat-autocomplete
+                                #generalAutocomplete="matAutocomplete"
+                                (optionSelected)="onFieldChange(field, $event.option)"
+                                [displayWith]="configurationFormService.searchDisplayFn"
+                                class="overflow-auto"
+                            >
+                                <mat-option
+                                    *ngFor="let option of this[field.options]; trackBy:locationManagementTrackByService.trackByVariousProperties"
+                                    [value]="option"
+                                >
+                                    {{ field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                </mat-option>
+                            </mat-autocomplete>
+
+                            <button
+                                *ngIf="!!this[field.multipleInputName]"
+                                matSuffix
+                                mat-icon-button
+                                aria-label="Clear"
+                                (click)="this[field.multipleInputName] = null; $event.preventDefault(); $event.stopPropagation()"
+                            >
+                                <mat-icon class="close-icon">close</mat-icon>
+                            </button>
+                        </mat-form-field>
+                    </div>
+                    <div
+                        *ngIf="field.inputType === 'multiple-lines'"
+                        class="col-3 align-self-end ps-3"
+                        [matTooltip]="getAddButtonTooltip(field)"
+                        [matTooltipPosition]="'above'"
+                        [matTooltipDisabled]="!(!this[field.multipleInputName] || !operationId)"
+                    >
+                        <button
+                            id="{{ field.formControlName }}"
+                            mat-raised-button
+                            color="primary"
+                            class="btn-sm"
+                            type="button"
+                            (click)="addInput(field)"
+                            [disabled]="!this[field.multipleInputName] || !operationId"
+                        >
+                            <fa-icon [icon]="'plus'"></fa-icon>
+                        </button>
+                    </div>
+                    <div class="col-4 error-message">
+                        <p class="red my-auto" *ngIf="!(field.field | isFieldDisabledOperations:addEditForm:requestData)">
+                            {{ field | getFieldError: formErrors : !!operationId : addEditForm }}
+                        </p>
+                    </div>
+                </div>
+                <div *ngIf="field.inputType === 'multiple-lines'" class="row align-items-end">
+                    <div class="col-4"></div>
+                    <div class="col-5 align-self-center">
+                        <span *ngFor="let control of field.formControl?.controls; let k = index" class="row align-items-end">
+                            <mat-form-field class="w-100 font-size-12 px-0">
+                                <input
+                                    id="{{ field.formControlName }}-{{ k }}"
+                                    matInput
+                                    type="text"
+                                    [value]="(control?.value)[field.inputLabel]"
+                                    disabled
+                                />
+                            </mat-form-field>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

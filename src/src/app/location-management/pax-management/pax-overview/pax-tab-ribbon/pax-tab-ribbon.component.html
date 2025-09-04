@@ -1,0 +1,37 @@
+<div class="row me-0 pb-2 align-items-center">
+    <div class="row col-xl-4 col-12 pb-xl-0 pb-2">
+        <div class="col-8">
+            <jhi-pax-overview-global-search> </jhi-pax-overview-global-search>
+        </div>
+        <div class="col-4">
+            <jhi-overview-actions
+                *ngIf="paxDataType"
+                [configuration]="configuration"
+                [paxDataType]="paxDataType"
+                [period]="period"
+                [granularity]="granularity"
+                (onGridRefresh)="emitRefreshGrid()"
+            >
+            </jhi-overview-actions>
+        </div>
+    </div>
+    <div class="row col-xl-8 col-12 pb-xl-0 pb-2 ps-xl-4 ps-0 align-items-center">
+        <div class="col-lg-7 col-12">
+            <jhi-pax-overview-period-selection
+                (onPeriodSelection)="updatePeriod($event)"
+                (onGranularitySelectionChange)="updateGranularity($event)"
+            >
+            </jhi-pax-overview-period-selection>
+        </div>
+        <div class="col-lg-5 col-12">
+            <jhi-rule-visualization
+                *ngIf="configuration && paxDataType"
+                [paxDataType]="paxDataType"
+                [configuration]="configuration"
+                [period]="period"
+                [granularity]="granularity"
+            >
+            </jhi-rule-visualization>
+        </div>
+    </div>
+</div>

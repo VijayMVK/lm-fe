@@ -1,0 +1,151 @@
+<div class="pb-2 d-flex justify-content-end">
+  <button #clearFiltersButton id="clearFiltersButton" mat-button color="warn" class="clear-filters-btn" (click)="clearFilters()">
+    <fa-icon [icon]="'filter'"></fa-icon> &nbsp;
+    <span>Clear filters</span>
+  </button>
+</div>
+<p-table
+  #listViewTable
+  class="no-borders-small-text-table"
+  [value]="visibleTableRows"
+  [columns]="allCols"
+  [scrollable]="true"
+  scrollHeight="500px"
+  [paginator]="false"
+  [rowTrackBy]="rowTrackById"
+  [lazy]="true"
+  (onLazyLoad)="lazyLoad($event)"
+  [reorderableColumns]="true"
+  filterDelay="1000"
+  [loading]="loading$ | async"
+  >
+  <ng-template pTemplate="header" let-columns>
+    <tr class="header-labels-row">
+      <th [id]="col.field"
+        *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField" class="wrapper-column"
+        class="wrapper-column"
+        [ngSwitch]="col.field"
+        pFrozenColumn
+        [frozen]="col.frozen"
+        [pSortableColumn]="col.sortField"
+        [pSortableColumnDisabled]="!col.sortable"
+        pReorderableColumn
+        [pReorderableColumnDisabled]="!col.reorderable"
+        [style]="{ 'min-width': col.columnSize ? col.columnSize + 'px' : '40px' }">
+        <div *ngSwitchCase="'checkbox'" class="text-center">
+          <mat-checkbox [(ngModel)]="allSelectedOnPage" (change)="selectAllOnPage($event)"
+            [disabled]="!tableRows.length">
+          </mat-checkbox>
+        </div>
+        <div *ngSwitchDefault class="d-flex justify-content-between align-items-center header-wrapper">
+          <div class="header-text">{{col.header}}</div>
+          <p-sortIcon *ngIf="col.sortable" class="float-right" [field]="col.sortField">
+          </p-sortIcon>
+        </div>
+      </th>
+    </tr>
+    <tr class="header-filter-row">
+      <th [id]="col.field"
+        *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField"
+        [ngSwitch]="col.filterType"
+        class="header-height"
+        pFrozenColumn
+        [frozen]="col.frozen">
+        <div *ngSwitchCase="'text'">
+          <input pInputText class="filter-input" type="text" placeholder="Type to Search..."
+            (input)="resetSelectedLocations(); listViewTable.filter($event.target.value, col.filterField, 'contains'); isSearchFilter = true;"
+            [(ngModel)]="filters[col.filterField]">
+        </div>
+
+        <div *ngSwitchCase="'date'">
+          <p-calendar appendTo="body" selectionMode="single" readonlyInput="true" monthNavigator="true"
+            showButtonBar="true" placeholder="Select Date..." [showOtherMonths]="false"
+            [(ngModel)]="filters[col.filterField]" todayButtonStyleClass="primary-calendar-button"
+            clearButtonStyleClass="secondary-calendar-button" dateFormat="dd/mm/yy"
+            (onSelect)="resetSelectedLocations(); listViewTable.filter($event, col.filterField, 'contains'); isSearchFilter = true"
+            (onClearClick)="resetSelectedLocations(); listViewTable.filter($event, col.filterField, 'contains'); isSearchFilter = true"
+            (onClose)="clearFiltersButton.focus()">
+          </p-calendar>
+        </div>
+      </th>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="body" let-columns="columns" let-file>
+    <tr class="row-height">
+      <td
+        *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField"
+        [ngSwitch]="col.type"
+        pFrozenColumn
+        [frozen]="col.frozen"
+        class="limited-text"
+        [style]="{ 'max-width': col.columnSize ? col.columnSize + 'px' : '40px' }">
+
+        <div *ngSwitchCase="'checkbox'" class="text-center">
+          <mat-checkbox [checked]="isRowSelected(file)" (change)="selectItem($event, file); emitSelectedFiles()">
+          </mat-checkbox>
+        </div>
+
+        <div *ngSwitchCase="'deletion'" class="grid-menu">
+          <button class="icon-btn pl-1" *ngIf="file[col.field]">
+            <mat-icon class="layout-list-view-icon">delete_forever</mat-icon>
+          </button>
+        </div>
+
+        <div *ngSwitchCase="'actions'" class="grid-menu">
+          <button class="icon-btn" [matMenuTriggerFor]="menu" aria-label="Actions" matTooltip="Actions">
+            <mat-icon class="layout-list-view-icon">more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="openFileDetail(file)">
+              <span>Details</span>
+            </button>
+            <button mat-menu-item *ngIf="isMenuOptionVisible()" (click)="openFileDetail(file, true)">
+              <span>Edit</span>
+            </button>
+            <button mat-menu-item *ngIf="isMenuOptionVisible()" (click)="markFile(file)">
+              <span>{{ file && file.pendingDeletion ? 'Restore file' : 'Mark for deletion'}}</span>
+            </button>
+            <button mat-menu-item (click)="downloadFile(file)">
+              <span>Download</span>
+            </button>
+            <button mat-menu-item [disabled]="!isPDF(file)" (click)="printFile(file)">
+              <span>Print</span>
+            </button>
+          </mat-menu>
+        </div>
+
+        <div *ngSwitchCase="'date'" [matTooltip]="file[col.field] | date: 'dd/MM/yyyy'" [matTooltipPosition]="'above'">
+          {{file[col.field] | date: 'dd/MM/yyyy'}}
+        </div>
+
+        <div *ngSwitchCase="'fileSize'" [matTooltip]="file[col.field] | fileSizeConversion:BYTES:MEGA_BYTES"
+          [matTooltipPosition]="'above'">
+          {{file[col.field] | fileSizeConversion:BYTES:MEGA_BYTES}}
+        </div>
+
+        <div *ngSwitchDefault [ngClass]="{ 'text-right': col.type === 'number' }" [matTooltip]="file[col.field]"
+          [matTooltipPosition]="'above'">
+          {{ file[col.field] }}
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="emptymessage" let-frozen="frozen">
+    <tr>
+      <td [attr.colspan]="allCols.length" *ngIf="!tableRows.length">
+        <span class="no-record-text">
+          No requests found.
+        </span>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<div class="d-flex justify-content-center">
+  <p-paginator class="custom-paginator" #tablePaginator [rows]="rowsPerPage" [totalRecords]="tableRows.length"
+    (onPageChange)="setVisibleTableRowsAccordingToPaginator()" [showCurrentPageReport]="true"
+    currentPageReportTemplate="{{firstRecord}} - {{lastRecord}} out of {{tableRows.length}} records">
+  </p-paginator>
+</div>

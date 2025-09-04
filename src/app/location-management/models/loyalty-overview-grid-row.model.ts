@@ -1,0 +1,29 @@
+export interface ILoyaltyTableRow {
+    id: number;
+    locationId: number;
+    loyaltyParticipation?: boolean;
+    locationStatus?: string;
+    globalCode?: string;
+    storeName?: string;
+    localCode?: string;
+    brandType?: string;
+    brands?: number;
+    country?: string;
+    locationType?: string;
+    transitLocationCode?: string;
+    transitLocationName?: string;
+    terminalCode?: string;
+    terminalType?: string;
+    concourse?: string;
+    gate?: string;
+    security?: string;
+    serviceType?: string;
+    cuisineType?: string;
+    dietaryType?: string;
+    gps?: string;
+    menuUrl?: string;
+    openTableId?: string;
+    preOrder?: boolean;
+    insertDateClubAvolta?: Date;
+    activeStatus?: string;
+}

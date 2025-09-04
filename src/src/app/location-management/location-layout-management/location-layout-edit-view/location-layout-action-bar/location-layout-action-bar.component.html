@@ -1,0 +1,86 @@
+<mat-menu #menu="matMenu">
+  <button mat-menu-item *ngIf="isMarkForDeletionVisible()" (click)="markSelectedFiles()">
+    <span>Mark for deletion/Restore files</span>
+  </button>
+  <button mat-menu-item *ngIf="!hasCADFilesSelected()" (click)="printFiles()">
+    <span>Print</span>
+  </button>
+  <button mat-menu-item (click)="exportFiles()">
+    <span>Export package</span>
+  </button>
+  <button mat-menu-item (click)="shareFiles()">
+    <span>Share</span>
+  </button>
+</mat-menu>
+<div class="layout-action-bar p-2">
+  <div *ngIf="!!this.currentLayout; then hasLayout else noLayout"></div>
+  <ng-template #hasLayout>
+    <div class="d-flex justify-content-between">
+      <div class="d-flex align-items-center">
+        <div class="d-flex">
+
+          <div *ngIf="isUploadVisible()" class="mr-2">
+            <label for="uploadItems" class="mx-0 mat-secondary fixed-height-action mat-raised-button">
+              <fa-icon [icon]="'plus'" class="icon-size"></fa-icon>&nbsp;
+              Upload
+              <input type="file" class="d-none" #fileInput id="uploadItems" accept=".PDF, .DWG, .DWF, .DXF"
+                (change)="uploadFile($event)" />
+            </label>
+          </div>
+
+          <div class="input-group search-group ps-2"
+            [ngClass]="(currentLayout | isArchiveVersionsNodeSelected) ? 'w-100':'w-50'">
+            <input id="searchBar" class="form-control" #searchInput type="text" placeholder="Search..."
+              [(ngModel)]="currentSearch" (keyup.enter)="emitCurrentSearch()">
+
+            <div class="d-flex">
+              <button id="searchButton" mat-button color="accent" class="input-group-append icon-button"
+                [matTooltipPosition]="'above'" [matTooltip]="'Search'" (click)="emitCurrentSearch()">
+                <fa-icon [icon]="'search'" class="icon-size"></fa-icon>
+              </button>
+            </div>
+          </div>
+
+          <p-selectButton *ngIf="!(currentLayout | isArchiveVersionsNodeSelected)" class="layout-view-mode ml-2"
+            [options]="viewModeOptions" [(ngModel)]="selectedViewMode" (onChange)="onViewModeChange()"
+            optionLabel="icon" optionValue="value">
+            <ng-template let-item pTemplate>
+              <i [class]="item.icon"></i>
+            </ng-template>
+          </p-selectButton>
+        </div>
+
+
+        <a *ngIf="selectedFiles && selectedFiles.length" class="shop-link" [matMenuTriggerFor]="menu"
+          [matTooltip]="SELECTION_INCLUDES_CAD_FILES_TOOLTIP" [matTooltipPosition]="'above'"
+          [matTooltipDisabled]="!hasCADFilesSelected()">
+          {{selectedFiles?.length}} Selected
+        </a>
+        <fa-icon *ngIf="hasCADFilesSelected()" class="ml-2 red" [icon]="'exclamation'"></fa-icon>
+      </div>
+      <div class="d-flex" *ngIf="!(currentLayout | isArchiveVersionsNodeSelected)">
+        <div>
+          <button mat-raised-button [ngClass]="{'layout-higlight': highlightDetail}" type="button" color="secondary"
+            class="mr-2" (click)="openLayoutDetails()">
+            <fa-icon [icon]="'file'" class="icon-size"></fa-icon>&nbsp;
+            Layout Details
+            <fa-icon *ngIf="!(currentLayout.cad | isLayoutDetailsValid: currentLayout.versionLayoutStatus)" class="red"
+              [icon]="'exclamation'"></fa-icon>
+          </button>
+          <button mat-raised-button [ngClass]="{'layout-higlight': highlightPreview}" type="button" color="secondary"
+            (click)="openPreview()">
+            <fa-icon [icon]="'camera'" class="icon-size"></fa-icon>&nbsp;
+            Preview
+          </button>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #noLayout>
+    <button *ngIf="isNewLayoutVisible()" mat-raised-button type="button" color="secondary" (click)="createNewLayout()">
+      <fa-icon [icon]="'plus'" class="icon-size"></fa-icon>&nbsp;
+      New Layout
+    </button>
+  </ng-template>
+</div>

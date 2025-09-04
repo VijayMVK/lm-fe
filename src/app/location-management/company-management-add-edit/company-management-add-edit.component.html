@@ -1,0 +1,300 @@
+<div class="tight-container m-3">
+    <div *ngFor="let header of headers; let k = index; trackBy: locationManagementTrackByService.trackById">
+        <div id="header-{{ k }}" [ngClass]="{ 'd-none': k === 1 }" *ngIf="!!requestData">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <h4 class="red-border">
+                    {{ companyTitle }}
+                </h4>
+                <div class="d-flex">
+                    <button id="back" class="action-button" mat-raised-button color="warn" (click)="navigateBack()">
+                        <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp; Back
+                    </button>
+                    <div [matTooltip]="addEditForm | draftTooltip:mandatoryFieldsToSaveAsDraft:fields" matTooltipPosition="above"
+                        [matTooltipDisabled]="!(addEditForm | isSaveDisabled:mandatoryFieldsToSaveAsDraft)">
+                        <button
+                            id="saveAsDraft"
+                            class="action-button"
+                            mat-raised-button
+                            color="secondary"
+                            (click)="saveCompany(COMPANY_ACTIONS.SAVE_AS_DRAFT)"
+                            [disabled]="addEditForm.pristine || (addEditForm | isSaveDisabled:mandatoryFieldsToSaveAsDraft)"
+                        >
+                            <fa-icon [icon]="'save'"></fa-icon>&nbsp; Save
+                        </button>
+                    </div>
+                    <div *ngIf="isApproveVisible" [matTooltip]="FIELDS_CORRECTLY_FILLED_IN" matTooltipPosition="above"
+                        [matTooltipDisabled]="addEditForm.valid">
+                        <button id="approve" class="action-button" mat-raised-button color="primary"
+                            (click)="saveCompany(COMPANY_ACTIONS.APPROVE)" [disabled]="!addEditForm.valid">
+                            <fa-icon icon="thumbs-up"></fa-icon>&nbsp; Approve
+                        </button>
+                    </div>
+                    <div *ngIf="isSubmitForApprovalVisible" [matTooltip]="FIELDS_CORRECTLY_FILLED_IN" matTooltipPosition="above"
+                        [matTooltipDisabled]="addEditForm.valid">
+                        <button id="approve" class="action-button" mat-raised-button color="primary"
+                            (click)="saveCompany(COMPANY_ACTIONS.SAVE_SUBMITTED)" [disabled]="addEditForm.pristine || !addEditForm.valid">
+                            <fa-icon icon="share-square"></fa-icon>&nbsp; Submit for Approval
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="my-2 d-flex justify-content-between align-items-center">
+                <div class="col-7">
+                    <div class="progress-bar location-management-progress">
+                        <mat-progress-bar
+                            mode="determinate"
+                            [value]="requestData.completion"
+                            [color]="requestData.completion | barColor"
+                        >
+                        </mat-progress-bar>
+                        <span>Item Completion: {{ requestData.completion | floor }}%</span>
+                    </div>
+                </div>
+                <ngx-scrolltop [size]="50">
+                    <mat-icon class="scroll-top-icon">keyboard_arrow_up</mat-icon>
+                </ngx-scrolltop>
+                <div>
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(true, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button me-1"
+                    >
+                        Expand All
+                    </button>
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(false, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button"
+                    >
+                        Collapse All
+                    </button>
+                </div>
+            </div>
+            <div class="col-12">
+                <lm-jhi-alert></lm-jhi-alert>
+            </div>
+        </div>
+    </div>
+    <form [formGroup]="addEditForm" #formDirective="ngForm" class="my-3">
+        <div class="row mb-2" *ngIf="this.companyId">
+            <div class="col-7">
+                <div class="row">
+                    <span class="p-2 col-md-3 dark-frozen-field text-center">Request Status</span>
+                    <span class="p-2 col-md-9 bright-frozen-field d-flex justify-content-center align-items-center">{{
+                        requestData.requestStatus | removeUnderscorePipe
+                    }}</span>
+                </div>
+            </div>
+        </div>
+        <mat-accordion [multi]="true">
+            <mat-expansion-panel
+                #panel
+                *ngFor="let section of sections; let i = index; trackBy: locationManagementTrackByService.trackByName"
+                id="section.name"
+                class="mb-1 overflow-hidden"
+                [expanded]="expandedTabs[i]"
+                (opened)="expandedTabs[i] = true"
+                (closed)="expandedTabs[i] = false"
+            >
+                <mat-expansion-panel-header (keyup.tab)="panel.open()">
+                    <mat-panel-title>
+                        {{ section.name }}
+                        <fa-icon
+                            [ngStyle]="{ 'margin-left': '1em', color: 'red' }"
+                            *ngIf="companyFormService.hasErrorOnGroup(section.name, sections, formErrors)"
+                            [icon]="'exclamation'"
+                            matTooltip="There are validation errors in this section"
+                            [matTooltipPosition]="'right'"
+                        >
+                        </fa-icon>
+                    </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <hr class="mt-0 mb-2" />
+
+                <div *ngFor="let field of section.fields; trackBy: locationManagementTrackByService.trackByField">
+                    <div
+                        class="row"
+                        [ngClass]="{
+                            'error-cell': field | hasCellError: formErrors : addEditForm,
+                            'greyed-out': field | isCompanyDisabled:requestData:addEditForm:companyManagementFormData
+                        }"
+                    >
+                        <div class="col-5 col-lg-3 col-xl-2 ps-2 d-flex mt-1 align-items-end">
+                            <span
+                                class="d-flex pe-3"
+                                *ngIf="companyId && requestData?.alreadyInSubmitStatus"
+                                [ngClass]="field | historyClass"
+                                matTooltip="Show Field History"
+                                matTooltipPosition="above"
+                                (keydown)="($event.key === 'Enter' || $event.key === ' ') && companyManagementHistoryDialogService.openHistoryPopUp(field, dialog, companyId, dialogWidth)"
+                                (click)="companyManagementHistoryDialogService.openHistoryPopUp(field, dialog, companyId, dialogWidth)"
+                            >
+                                <mat-icon class="info-icon">history</mat-icon>
+                            </span>
+                            <div
+                                class="d-flex pe-3"
+                                [matTooltip]="field?.tooltip"
+                                matTooltipPosition="above"
+                            >
+                                <mat-icon class="me-2 info-icon">info</mat-icon>
+                            </div>
+                            <span>
+                                {{ field.label }}
+                                <span *ngIf="field | isCompanyFieldMandatory" class="red">*</span>
+                            </span>
+                        </div>
+
+                        <div
+                            class="col-5 col-lg-3 col-xl-4 pe-2 tel-input-container"
+                            [ngSwitch]="field.inputType"
+                            [matTooltipDisabled]="!(field | isCompanyDisabled:requestData:addEditForm:companyManagementFormData)"
+                            [matTooltip]="field | dependentFieldTooltip:requestData:addEditForm:fields"
+                            matTooltipPosition="above"
+                        >
+                            <mat-form-field class="w-100" *ngSwitchCase="'autocomplete'">
+                                <input
+                                    matInput
+                                    jhiLMPreventUnwantedKeys
+                                    placeholder="Type to Search"
+                                    [matAutocomplete]="generalAutocomplete"
+                                    [formControl]="field.formControl"
+                                    (focus)="onAutocompleteSearch(field, $event)"
+                                    (keyup)="onAutocompleteSearch(field, $event)"
+                                    (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                />
+                                <mat-autocomplete
+                                    #generalAutocomplete="matAutocomplete"
+                                    (optionSelected)="onFieldChange(field, $event.option)"
+                                    [displayWith]="companyFormService.searchDisplayFn"
+                                    class="overflow-auto"
+                                >
+                                    <div [ngSwitch]="!!field.isGrouped">
+                                        <div *ngSwitchCase="true">
+                                            <mat-optgroup
+                                                *ngFor="
+                                                    let group of companyManagementFormData.autocompleteOptions;
+                                                    trackBy: locationManagementTrackByService.trackByGroupLetter
+                                                "
+                                                [label]="group.groupLetter"
+                                            >
+                                                <mat-option
+                                                    *ngFor="
+                                                        let option of group.options;
+                                                        trackBy: locationManagementTrackByService.trackByVariousProperties
+                                                    "
+                                                    [value]="option"
+                                                >
+                                                    {{ field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                                </mat-option>
+                                            </mat-optgroup>
+                                        </div>
+                                        <div *ngSwitchCase="false">
+                                            <mat-option
+                                                *ngFor="
+                                                    let option of companyManagementFormData.autocompleteOptions;
+                                                    trackBy: locationManagementTrackByService.trackByVariousProperties
+                                                "
+                                                [value]="option"
+                                            >
+                                                {{ option && field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                            </mat-option>
+                                        </div>
+                                    </div>
+                                </mat-autocomplete>
+                                <button
+                                    *ngIf="(addEditForm.controls[field.field].value | fieldHasValue) && !(field | isCompanyDisabled:requestData:addEditForm:companyManagementFormData)"
+                                    matSuffix
+                                    mat-icon-button
+                                    aria-label="Clear"
+                                    (click)="clearField(field, $event); $event.preventDefault(); $event.stopPropagation()"
+                                >
+                                    <mat-icon class="close-icon">close</mat-icon>
+                                </button>
+                            </mat-form-field>
+
+                            <mat-form-field *ngSwitchCase="'dropdown'" floatLabel="never" class="w-100">
+                                <mat-label>Select...</mat-label>
+                                <mat-select
+                                    #dropdown
+                                    (keyup.tab)="dropdown.open()"
+                                    class="select-field select-field-font-size"
+                                    [compareWith]="companyFormService.compareObjects"
+                                    [formControl]="field.formControl"
+                                    (selectionChange)="onFieldChange(field, $event); dropdown.close()"
+                                >
+                                    <mat-option
+                                        *ngFor="
+                                            let option of companyManagementFormData[field.options];
+                                            trackBy: locationManagementTrackByService.trackByVariousProperties
+                                        "
+                                        [value]="option"
+                                    >
+                                        {{ field.labelToDisplay ? option[field.labelToDisplay] : option }}
+                                    </mat-option>
+                                </mat-select>
+                                <button
+                                    *ngIf="(addEditForm.controls[field.field].value | fieldHasValue) && !(field | isCompanyDisabled:requestData:addEditForm:companyManagementFormData)"
+                                    matSuffix
+                                    mat-icon-button
+                                    aria-label="Clear"
+                                    (click)="clearField(field, $event); $event.stopPropagation()"
+                                >
+                                    <mat-icon class="close-icon">close</mat-icon>
+                                </button>
+                            </mat-form-field>
+
+                            <div class="w-100 tel-input-wrapper-location-management" *ngSwitchCase="'phone-input'">
+                                <mat-form-field>
+                                    <ngx-mat-intl-tel-input
+                                        [enableSearch]="true"
+                                        [enablePlaceholder]="true"
+                                        [formControl]="field.formControl"
+                                        (input)="onFieldChange(field, $event)"
+                                        separateDialCode
+                                        class="tel-input-text-color disabled-dropdown"
+                                        [preferredCountries]="[getSelectedCountry()]"
+                                        #phoneNumberInput
+                                    >
+                                    </ngx-mat-intl-tel-input>
+                                </mat-form-field>
+                            </div>
+                            <mat-form-field *ngSwitchCase="'text'" class="w-100" [floatLabel]="'never'">
+                                <input
+                                    matInput
+                                    id="{{ field.formControlName }}"
+                                    [type]="'text'"
+                                    [name]="field.field"
+                                    (keyup)="onFieldChange(field, $event)"
+                                    [formControl]="field.formControl"
+                                    (blur)="onFieldBlur(field, $event, field.formControl.value)"
+                                    placeholder="Type..."
+                                />
+                            </mat-form-field>
+                            <div class="w-100 mat-mdc-form-field" *ngSwitchCase="'radio'">
+                                <mat-radio-group id="{{ field.formControlName }}" [formControl]="field.formControl"
+                                    (change)="onFieldChange(field, $event)" class="d-flex">
+                                    <mat-radio-button *ngFor="
+                                            let option of companyManagementFormData[field.options];
+                                            trackBy: locationManagementTrackByService.trackByVariousProperties
+                                        " [value]="option.value" class="me-3 mt-3">
+                                        {{ option[field.labelToDisplay] }}
+                                    </mat-radio-button>
+                                </mat-radio-group>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 error-message ps-2 mt-2">
+                        <p class="red my-auto" *ngIf="companyFormService.getFieldError(field, formErrors, !!companyId, addEditForm)">
+                             <strong class="me-2">Error:</strong>{{ companyFormService.getFieldError(field, formErrors, !!companyId, addEditForm)}}
+                        </p>
+                    </div>
+                </div>
+            </mat-expansion-panel>
+        </mat-accordion>
+    </form>
+</div>

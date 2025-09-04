@@ -1,0 +1,153 @@
+<div class="tight-container m-3">
+    <div *ngFor="let header of headers; let k = index; trackBy: locationManagementTrackByService.trackById">
+        <div id="header-{{ k }}" [ngClass]="{ 'd-none': k === 1 }">
+            <div class="col-12 d-flex justify-content-between">
+                <h4 class="red-border">View Company: {{ companyDetails?.name }}</h4>
+                <div>
+                    <button mat-raised-button color="warn" class="action-button" [routerLink]="['/companies/overview']">
+                        <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp;
+                        <span>Back</span>
+                    </button>
+                    <span [matTooltip]="(companyDetails | disableCompanyEdit) ? COMPANY_CANNOT_EDIT : 'Edit Company'"
+                        matTooltipPosition="above" [ngClass]="{'greyed-out': companyDetails | disableCompanyEdit}">
+                        <button *ngIf="companyDetails && !isLocationSizeManagerOnly" class="action-button" color="primary"
+                            [routerLink]="['/companies/edit', companyDetails.id]"
+                            [disabled]="companyDetails | disableCompanyEdit" mat-raised-button>
+                            <fa-icon icon="pencil-alt"></fa-icon>&nbsp;
+                            <span>Edit</span>
+                        </button>
+                    </span>
+                </div>
+            </div>
+            <div class="d-flex my-2 align-items-center" *ngIf="!!companyDetails">
+                <div class="col-7">
+                    <div class="d-flex progress-bar location-management-progress">
+                        <mat-progress-bar
+                            mode="determinate"
+                            [value]="companyDetails.completion"
+                            [color]="companyDetails.completion | barColor"
+                        >
+                        </mat-progress-bar>
+                        <span>Item Completion: {{ companyDetails.completion | floor }}%</span>
+                    </div>
+                </div>
+                <ngx-scrolltop [size]="50">
+                    <mat-icon class="scroll-top-icon">keyboard_arrow_up</mat-icon>
+                </ngx-scrolltop>
+                <div class="col-5 d-flex align-self-center justify-content-end">
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(true, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button me-1"
+                    >
+                        Expand All
+                    </button>
+                    <button
+                        type="button"
+                        (click)="helperService.togglePanels(false, expandedTabs)"
+                        mat-raised-button
+                        color="basic"
+                        class="expand-collapse-button"
+                    >
+                        Collapse All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="companyDetails" class="row mb-2">
+        <div class="col-7">
+            <div class="d-flex frozen-field text-center">
+                <span class="p-2 col-3 dark-frozen-field">Request Status</span>
+                <span class="p-2 flex-fill col-9 bright-frozen-field">{{ companyDetails.requestStatus | removeUnderscorePipe }}</span>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="d-flex">
+            <mat-accordion [multi]="true" class="col-12">
+                <mat-expansion-panel
+                    #panel
+                    *ngFor="let section of sections; let i = index; trackBy: locationManagementTrackByService.trackByName"
+                    id="section.name"
+                    class="px-4 mb-2 overflow-hidden"
+                    [expanded]="expandedTabs[i]"
+                    (opened)="expandedTabs[i] = true"
+                    (closed)="expandedTabs[i] = false"
+                >
+                    <mat-expansion-panel-header (keyup.tab)="panel.open()">
+                        <mat-panel-title>
+                            <h6 class="pt-2">{{ section.name }}</h6>
+                        </mat-panel-title>
+                    </mat-expansion-panel-header>
+
+                    <hr class="mt-0 mb-2" />
+
+                    <ng-container *ngFor="let field of section.fields; trackBy: locationManagementTrackByService.trackByField">
+                        <div class="row panel-row mb-1">
+                            <div class=" d-flex col-6 col-lg-4 col-xl-3 fw-700">
+                                <span
+                                    class="d-flex pe-3"
+                                    *ngIf="companyDetails?.alreadyInSubmitStatus"
+                                    [ngClass]="field | historyClass"
+                                    (keydown)="($event.key === 'Enter' || $event.key === ' ') && companyManagementHistoryDialogService.openHistoryPopUp(field, dialog, companyId, dialogWidth)"
+                                    [matTooltip]="'Show Field History'"
+                                    [matTooltipPosition]="'above'"
+                                    (keydown)="($event.key === 'Enter' || $event.key === ' ') && companyManagementHistoryDialogService.openHistoryPopUp(field, dialog, companyId, dialogWidth)"
+                                    (click)="companyManagementHistoryDialogService.openHistoryPopUp(field, dialog, companyId, dialogWidth)"
+                                >
+                                    <mat-icon class="info-icon">history</mat-icon>
+                                </span>
+                                <span>
+                                    {{ field.label }}
+                                </span>
+                            </div>
+                            <div *ngIf="companyDetails" class="col-5 col-lg-7 col-xl-8">
+                                <ng-container [ngSwitch]="field.inputType">
+                                    <ng-container *ngSwitchCase="'radio'">
+                                        {{ companyDetails[field.field] | yesNo }}
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchCase="'dropdown'">
+                                        {{
+                                            field.labelToDisplay
+                                                ? companyDetails[field.field]?.[field.labelToDisplay]
+                                                : companyDetails[field.field]
+                                        }}
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchCase="'autocomplete'">
+                                        {{
+                                            field.labelToDisplay
+                                                ? companyDetails[field.field]?.[field.labelToDisplay]
+                                                : companyDetails[field.field]
+                                        }}
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchCase="'infinite-scroll'">
+                                        {{
+                                            field.labelToDisplay
+                                                ? companyDetails[field.field]?.[field.labelToDisplay]
+                                                : companyDetails[field.field]
+                                        }}
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchCase="'date'">
+                                        {{ companyDetails[field.field] | date: 'dd/MM/yyyy' }}
+                                    </ng-container>
+
+                                    <ng-container *ngSwitchDefault>
+                                        {{ companyDetails[field.field] }}
+                                    </ng-container>
+                                </ng-container>
+                            </div>
+                        </div>
+                    </ng-container>
+                </mat-expansion-panel>
+            </mat-accordion>
+        </div>
+    </div>
+</div>

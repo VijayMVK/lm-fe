@@ -1,0 +1,37 @@
+<div class="row align-items-baseline p-0 m-0 my-2">
+  <div class="col-9 p-0">
+    <span class="current-version mt-2">
+      {{currentLayout? currentLayout?.versionName :'NO LAYOUT'}}
+    </span>
+
+    <span *ngIf="!!currentLayout" class="red fw-700 me-3 ms-3 mt-2"
+    [ngbPopover]="!!layoutHistoryTooltip ? historyTooltip: null" triggers='mouseenter:mouseleave'  placement="bottom" container="body">
+      {{currentLayout?.approvalStatus | removeUnderscorePipe}}
+    </span>
+
+    <ng-template #historyTooltip>
+      <ul [innerHTML]="layoutHistoryTooltip" class="mb-0 pl-3"></ul>
+    </ng-template>
+
+    <button *ngIf="isApproveVisible()" mat-button color="primary" class="mat-raised-button" (click)="updateStatus()">
+      <mat-icon class="mat-white-icon">thumb_up</mat-icon>
+      Approve
+    </button>
+
+    <button *ngIf="isRequestForApprovalVisible()" mat-button color="primary" class="mat-raised-button" (click)="updateStatus()">
+      <mat-icon class="mat-white-icon">send</mat-icon>
+      Request For Approval
+    </button>
+
+    <button *ngIf="isReturnVisible()" mat-button color="warn" class="mat-raised-button" (click)="openReturnDialog()">
+      <fa-icon [icon]="'share-square'"></fa-icon>&nbsp;
+      Return For Review
+    </button>
+  </div>
+  <span *ngIf="isArchiveLayoutVisible()" class="col-3 text-end p-0">
+    <button  mat-button color="primary" class="mat-raised-button me-0" (click)="openDialog()">
+      <mat-icon class="mat-white-icon">unarchive</mat-icon>
+      Archive Layout
+    </button>
+  </span>
+</div>

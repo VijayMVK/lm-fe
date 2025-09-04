@@ -1,0 +1,10 @@
+<mat-form-field appearance="fill" class="units-of-measure-form-field">
+  <mat-label>Unit Of Measure</mat-label>
+  <mat-select [(ngModel)]="selectedValue" (selectionChange)="onSelectionChange()" [disabled]="forbidUnitOfMeasureChange">
+    <mat-select-trigger [innerHTML]="selectedValue ? selectedValue.label : ''">
+    </mat-select-trigger>
+    <mat-option *ngFor="let unit of UNITS_OF_MEASURE" [value]="unit" [innerHTML]="unit.label" class="unit-of-measure-option"
+      [disabled]="unit.value === selectedValue?.value">
+    </mat-option>
+  </mat-select>
+</mat-form-field>

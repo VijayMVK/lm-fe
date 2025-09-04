@@ -1,0 +1,56 @@
+import { ICompany } from 'app/location-management/utils/models/company.model';
+import { ICurrency } from 'app/location-management/utils/models/currency.model';
+import { IRegion } from 'app/location-management/utils/models/region.model'
+import { ICountry } from 'app/location-management/utils/models/country.model';
+import { IDivision } from '../utils/models/division.model';
+import { ICluster } from './cluster.model';
+import { IOperation } from '../utils/operation.model';
+import { IAirport } from '../utils/airport.model';
+import { ITerminal } from '../utils/terminal.model';
+import { ICity } from './city.model';
+import { IBranch } from './branch.model';
+import { IBackOffice } from './back-office.model';
+
+export interface ILocationLayoutGeneralInfo {
+    id?: number;
+    locationId?: number;
+    locationLayoutId?: number;
+    versionName?: string;
+    startDate?: Date;
+    endDate?: Date;
+    filesCount?: number;
+    filesTotalSize?: number;
+    versionLayoutStatus?: string;
+    cad?: string;
+    approvalStatus?: string;
+    comments?: string;
+    createdDate?: Date;
+    createdBy?: string;
+    updatedDate?: Date;
+    updatedBy?: string;
+    globalName?: string;
+    locationType?: string;
+    globalCode?: string;
+    localShopCode?: string;
+    division?: IDivision;
+    company?: ICompany;
+    region?: IRegion;
+    subregion?: IRegion;
+    cluster?: ICluster;
+    country?: ICountry;
+    requestStatus?: string;
+    lastModifiedDate?: Date;
+    completion?: number;
+    activeStatus?: string;
+    localStoreName?: string;
+    totalCommercialSpace?: number;
+    totalSqm?: number;
+    operation?: IOperation;
+    airport?: IAirport;
+    terminal?: ITerminal;
+    city?: ICity;
+    branch?: IBranch;
+    backOffice?: IBackOffice;
+    localSellingCurrency?: ICurrency;
+    localReportingCurrency?: ICurrency;
+}

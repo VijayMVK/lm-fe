@@ -1,0 +1,35 @@
+@import './location-management.scss';
+
+.og-header {
+    background: $dufry-desert-storm;
+    border-bottom: 2px solid $dufry-green-white;
+}
+
+:host {
+    ::ng-deep {
+        .mat-form-field-appearance-outline {
+            &.mat-focused {
+                .mat-form-field-outline-thick {
+                    color: $avolta-night;
+                }
+            }
+        }
+    }
+}
+
+.period-dropdown-width {
+    width: 470px;
+}
+
+::ng-deep .og-tooltip {
+    max-width: max-content;
+}
+
+.review-icon {
+    font-size: 20px;
+    color: $night-500;
+}
+
+.review-icon:hover {
+    color: $dufry-red;
+}

@@ -1,0 +1,139 @@
+<div *ngIf="!!organicGrowthData" class="card widget-card">
+    <h5 *ngIf="isPanelInEditMode; else viewHeader">
+        {{organicGrowthData?.location?.globalShopName}}
+    </h5>
+    <ng-template #viewHeader>
+        <span class="d-flex cursor-pointer" [matTooltip]="NAVIGATION_INFO" [matTooltipPosition]="'above'"
+            (click)="navigateToLocationView()" (keydown)="($event.key === 'Enter' || $event.key === ' ') && navigateToLocationView()">
+            <mat-icon class="shop-link shop-link-icon me-2">link</mat-icon>
+            <h5 class="shop-link-name fw-700">
+                {{organicGrowthData?.location?.globalShopName}}
+            </h5>
+        </span>
+    </ng-template>
+
+    <div class="location-details-section px-2 py-1">
+        <div class="row">
+            <span class="col-6 fw-700">Global Shop Code</span>
+            <span class="col-6">{{organicGrowthData?.location?.globalShopCode || '-'}}
+                <fa-icon icon="copy" id="copyCodeToClipboard" class="history-tooltip mx-1"
+                    *ngIf="organicGrowthData?.location?.globalShopCode && !isPanelInEditMode"
+                    [matTooltip]="hasBeenCopied ? 'Copied!' : 'Copy To Clipboard'" matTooltipPosition="above"
+                    (keydown)="$event.preventDefault()" (keypress)="$event.preventDefault()"(keyup)="$event.preventDefault()"
+                    (click)="copyToClipboard(organicGrowthData.location.globalShopCode); $event.stopPropagation()"></fa-icon>
+            </span>
+            <span class="col-6 fw-700">Local Site Code</span>
+            <span class="col-6">{{organicGrowthData?.location?.localShopCode || '-'}}</span>
+            <span class="col-6 fw-700">CFIN Site Code</span>
+            <span class="col-6">{{organicGrowthData?.location?.hfmCode || '-'}}</span>
+            <span class="col-6 fw-700">Location Status</span>
+            <span class="col-6">{{organicGrowthData?.location?.locationStatus || '-'}}</span>
+        </div>
+    </div>
+
+    <ng-template #viewOnly>
+        <div class="row p-3">
+            <span class="col-6 fw-700 d-flex mb-2">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogScope', 'OG Scope', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="px-2">OG Scope</span>
+            </span>
+            <span class="col-6">{{ organicGrowthData?.isInScope | scope }}</span>
+            <span class="col-6 fw-700 d-flex mb-2">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogReason', 'Adjustment Reason', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="px-2">Adjustment Reason</span>
+            </span>
+            <span class="col-6">{{ adjustmentReason }}</span>
+            <span class="col-6 fw-700 d-flex mb-2">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogComments', 'OG Comments', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="px-2">OG Comments</span>
+            </span>
+            <span class="col-6">{{ organicGrowthData?.ogComments }}</span>
+        </div>
+    </ng-template>
+
+    <form [formGroup]="ogForm" *ngIf="isPanelInEditMode; else viewOnly">
+        <div class="row">
+            <div class="col-4 pt-4 d-flex">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogScope', 'OG Scope', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="font-size-14 fw-700 px-2 pt-1">
+                    OG Scope<span class="red">*</span>
+                </span>
+            </div>
+            <div class="col-8">
+                <mat-form-field class="w-100">
+                    <mat-select name="ogScope" formControlName="ogScope">
+                        <mat-option *ngFor="let scope of scopes" [value]="scope">{{scope}}</mat-option>
+                    </mat-select>
+                </mat-form-field>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-4 pt-4 d-flex">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogReason', 'Adjustment Reason', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="font-size-14 fw-700 px-2 pt-1">
+                    Adjustment Reason
+                    <span class="red"
+                        *ngIf="ogFormControl.ogScope.value === ORGANIC_GROWTH_SCOPES.NOT_IN_SCOPE">*</span>
+                </span>
+            </div>
+            <div class="col-8">
+                <mat-form-field class="w-100">
+                    <mat-select name="adjustmentReason" formControlName="adjustmentReason"
+                        [compareWith]="compareObjects">
+                        <mat-option *ngFor="let reason of reasons" [value]="reason">
+                            {{ reason?.label }}
+                        </mat-option>
+                    </mat-select>
+
+                    <button id='clearAdjustmentReasonBtn' *ngIf="ogFormControl?.adjustmentReason?.value" matSuffix
+                        mat-icon-button aria-label="Clear" (click)="clearAdjustmentReason(); $event.stopPropagation()">
+                        <mat-icon class="close-icon">close</mat-icon>
+                    </button>
+                </mat-form-field>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-4 pt-4 d-flex">
+                <mat-icon class="history-tooltip info-icon" (keypress)="$event.preventDefault()"
+                    matTooltip="Show Field History" matTooltipPosition="above"
+                    (click)="organicGrowthHistoryDialogService.openHistoryPopUp('ogComments', 'OG Comments', dialog, id, dialogWidth)">history</mat-icon>
+                <span class="font-size-14 fw-700 px-2 pt-1">
+                    OG Comments
+                </span>
+            </div>
+            <div class="col-8">
+                <mat-form-field class="w-100">
+                    <textarea matInput name="comments" formControlName="comments"></textarea>
+                </mat-form-field>
+            </div>
+            <p class="red pt-3 my-auto" *ngIf="ogFormControl.comments.errors?.maxlength">
+                Length should be less than or equal to {{ogFormControl.comments.errors.maxlength.requiredLength}}
+                characters.
+            </p>
+        </div>
+    </form>
+
+    <div class="d-flex pt-3" [ngClass]="isPanelInEditMode? 'justify-content-between' : 'justify-content-center'">
+        <button mat-raised-button color="warn" (click)="close()">
+            <fa-icon icon="ban"></fa-icon>&nbsp;
+            Close
+        </button>
+
+        <div *ngIf="isPanelInEditMode">
+            <button (click)="save()" [disabled]="ogForm.pristine || ogForm.invalid" color="primary" mat-raised-button>
+                <fa-icon icon="save"></fa-icon>&nbsp;
+                Save
+            </button>
+        </div>
+    </div>
+</div>

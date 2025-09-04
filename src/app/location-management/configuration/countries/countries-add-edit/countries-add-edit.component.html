@@ -1,0 +1,61 @@
+<div class="tight-container m-3">
+    <div class="d-flex justify-content-between">
+        <h4 class="red-border">
+            {{ countryDescription }}
+        </h4>
+        <div class="d-flex">
+            <button mat-raised-button color="warn" class="action-button" (click)="navigateBack()">
+                <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp; Back
+            </button>
+            <div class="ms-1" [matTooltip]="FIELDS_CORRECTLY_FILLED_IN" matTooltipPosition="above" [matTooltipDisabled]="addEditForm?.valid">
+                <button class="action-button me-0" mat-raised-button color="primary" (click)="save()" [disabled]="addEditForm.pristine || !addEditForm?.valid">
+                    <fa-icon [icon]="'save'"></fa-icon>&nbsp; Save
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <lm-jhi-alert></lm-jhi-alert>
+    </div>
+    <div *ngIf="countryDescription" class="card widget-card">
+        <form>
+            <div *ngFor="let field of fields">
+                <div
+                    class="row"
+                    [ngClass]="{
+                        'greyed-out': addEditForm?.controls[field.field]?.disabled,
+                        'error-cell': field | hasCellError: formErrors : addEditForm
+                    }"
+                >
+                    <div class="d-flex col-4 align-items-end pb-1">
+                        <div class="d-flex pe-2" [matTooltip]="field.tooltip" [matTooltipPosition]="'above'">
+                            <mat-icon class="info-icon">info</mat-icon>
+                        </div>
+                        <span class="font-size-14">
+                            {{ field.label }}
+                            <span *ngIf="field.mandatory" class="red">*</span>
+                        </span>
+                    </div>
+                    <div class="col-5 align-self-center" [ngSwitch]="field.inputType">
+                        <mat-form-field *ngSwitchCase="'text'" class="w-100" [floatLabel]="'never'">
+                            <input
+                                id="{{ field.formControlName }}"
+                                matInput
+                                type="text"
+                                [name]="field.formControlName"
+                                placeholder="Type..."
+                                [formControl]="field.formControl"
+                                (blur)="onFieldBlur(field)"
+                            />
+                        </mat-form-field>
+                    </div>
+                    <div class="col-4 error-message">
+                        <p class="red my-auto" *ngIf="!addEditForm?.controls[field.field]?.disabled">
+                            {{ field | getFieldError: formErrors : !!countryId : addEditForm }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>

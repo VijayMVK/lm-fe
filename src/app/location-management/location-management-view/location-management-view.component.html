@@ -1,0 +1,265 @@
+<div class="tight-container m-3">
+    <div *ngFor="let header of headers; let k = index; trackBy: locationManagementTrackByService.trackById">
+        <div id="header-{{ k }}" [ngClass]="{ 'd-none': k === 1 }">
+            <div class="col-12 d-flex justify-content-between">
+                <h4 class="red-border">
+                    View Location: {{locationDetails?.globalName}} | {{locationDetails?.globalCode}}
+                    <button mat-icon-button type="button"
+                    [matTooltip]="hasBeenCopied ? 'Copied!' : 'Copy To Clipboard'" [matTooltipPosition]="'above'"
+                    (click)="copyCodeToClipboard();$event.stopPropagation()">
+                        <fa-icon [icon]="'copy'"></fa-icon>
+                    </button>
+                </h4>
+                <div>
+                    <button id="back" mat-raised-button color="warn" class="action-button" (click)="navigateBack()">
+                        <fa-icon [icon]="'arrow-left'"></fa-icon>&nbsp;
+                        <span>Back</span>
+                    </button>
+                    <button id="toOG" *ngIf="hasOGAccess" (click)="getOrganicGrowthDataForNavigation()" mat-raised-button color="primary"
+                        matTooltip="To Organic Growth" [matTooltipPosition]="'above'" class="action-button">
+                        <fa-icon [icon]="'arrow-right'"></fa-icon>&nbsp;
+                        <span>To Organic Growth</span>
+                    </button>
+                    <button id="toMedia" *ngIf="hasLayoutAccess" mat-raised-button color="warn" class="action-button"
+                        [routerLink]="['/location-layout/view', locationDetails.id]"
+                        matTooltip="To Location Media" [matTooltipPosition]="'above'">
+                        <fa-icon [icon]="'arrow-right'"></fa-icon>&nbsp;
+                        <span>To Location Media</span>
+                    </button>
+                    <button *ngIf="locationDetails && !isLocationSizeManagerOnly && !isGuest" id="edit" mat-raised-button
+                        color="primary" class="action-button"
+                        [routerLink]="['/locations/edit', locationDetails.id]"
+                        [disabled]="isEditDisabled()" [matTooltipPosition]="'above'"
+                        [matTooltip]="isEditDisabled() ? 'This location cannot be edited':'Edit Location'">
+                        <fa-icon [icon]="'pencil-alt'"></fa-icon>&nbsp;
+                        <span>Edit</span>
+                    </button>
+                </div>
+            </div>
+            <div class="row my-2 align-items-center" *ngIf="!!locationDetails">
+                <ngx-scrolltop [size]="50">
+                    <mat-icon class="scroll-top-icon">keyboard_arrow_up</mat-icon>
+                </ngx-scrolltop>
+                <div class="col-12 d-flex align-self-center justify-content-end">
+                    <button type="button" (click)="helperService.togglePanels(true, expandedTabs)" mat-raised-button
+                        color="basic" class="expand-collapse-button me-1">
+                        Expand All
+                    </button>
+                    <button type="button" (click)="helperService.togglePanels(false, expandedTabs)" mat-raised-button
+                        color="basic" class="expand-collapse-button">
+                        Collapse All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="locationDetails" class="row mb-2">
+        <div class="col-7">
+            <div class="d-flex frozen-field text-center">
+                <span class="p-2 col-3 dark-frozen-field">Request Status</span>
+                <span class="p-2 flex-fill col-9 bright-frozen-field">{{ locationDetails.requestStatus |
+                    removeUnderscorePipe }}</span>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="row mb-2" *ngIf="isReasonDisplayed()">
+            <div class="col-7">
+                <div class="d-flex frozen-field text-center">
+                    <span class="p-2 col-3 dark-frozen-field">Reason</span>
+                    <span *ngIf="!reasonsList.length; else reasonsSpan" class="p-2 flex-fill col-9 bright-frozen-field">
+                        No Reason
+                    </span>
+                    <ng-template #reasonsSpan>
+                        <span class="p-2 flex-fill frozen-field bright-frozen-field" matTooltip="Click to see more"
+                            matTooltipPosition="above" [matTooltipDisabled]="!hasMoreThanOneReason()"
+                            (keydown)="($event.key === 'Enter' || $event.key === ' ') && showAllReasons()"
+                            [class.cursor-pointer]="hasMoreThanOneReason()" (click)="showAllReasons()">
+                            <b>{{ reasonsList[0].label }}:</b>&nbsp;<i>{{ reasonsList[0].reasonMessage }}</i>
+                        </span>
+                    </ng-template>
+                </div>
+            </div>
+        </div>
+        <mat-accordion [multi]="true" *ngIf="!!locationDetails">
+            <mat-expansion-panel #panel
+                *ngFor="let section of sections; let i = index; trackBy: locationManagementTrackByService.trackByField"
+                id="section.name" class="px-4 mb-2 overflow-hidden" [expanded]="expandedTabs[i]"
+                (opened)="expandedTabs[i] = true" (closed)="expandedTabs[i] = false">
+                <mat-expansion-panel-header (keyup.tab)="panel.open()">
+                    <mat-panel-title>
+                        <h6 class="pt-2">{{ section.name }}</h6>
+                    </mat-panel-title>
+                </mat-expansion-panel-header>
+
+                <hr class="mt-0 mb-2" />
+
+                <ng-container *ngFor="let field of section.fields; trackBy: locationManagementTrackByService.trackByField">
+                    <div *ngIf="locationManagementVisibilityService.isFieldVisible(field, locationDetails, locationFormService.isFormInFinalStatus(locationDetails))"
+                        class="row panel-row mb-1">
+                        <div class=" d-flex col-6 col-lg-4 col-xl-3 fw-700">
+                            <span *ngIf="isHistoryVisible(field)" class="pe-3" [ngClass]="historyClass(field)"
+                            (keydown)="($event.key === 'Enter' || $event.key === ' ') &&
+                            locationManagementHistoryDialogService.openHistoryPopUp(field,dialog,locationId,dialogWidth,unitOfMeasure)"
+                                [matTooltip]="'Show Field History'" [matTooltipPosition]="'above'" (click)="
+                                    locationManagementHistoryDialogService.openHistoryPopUp(
+                                        field,
+                                        dialog,
+                                        locationId,
+                                        dialogWidth,
+                                        unitOfMeasure
+                                    )
+                                ">
+                                <mat-icon class="info-icon">history</mat-icon>
+                            </span>
+                            <span *ngIf="field.field === 'shopSize'" class="pe-3">
+                                <img width="24px" alt="Shop size icon"
+                                    src="../../../assets/images/location-management-assets/location-size-icon.png" />
+                            </span>
+                            {{ field.label }}
+                        </div>
+                        <div class="col-5 col-lg-7 col-xl-8">
+                            <ng-container [ngSwitch]="field.inputType">
+                                <ng-container *ngSwitchCase="'radio'">
+                                    {{ field.isDisplayedInView ? (locationDetails[field.field] | yesNo) : N_A }}
+                                </ng-container>
+
+                                <ng-container *ngSwitchCase="'checkbox'">
+                                    {{ field.isDisplayedInView ? (locationDetails[field.field] | yesNo) : N_A }}
+                                </ng-container>
+
+                                <ng-container *ngSwitchCase="'dropdown'">
+                                    {{ field.isDisplayedInView ? (field | getFieldValueView: locationDetails) : N_A }}
+                                </ng-container>
+
+                                <ng-container *ngSwitchCase="'autocomplete'">
+                                    {{ field.isDisplayedInView ? (field | getFieldValueView: locationDetails) : N_A }}
+                                </ng-container>
+                                <ng-container *ngSwitchCase="'date'">
+                                    {{ field.isDisplayedInView ? (field | getFieldValueView: locationDetails | date: 'dd/MM/yyyy') : N_A }}
+                                </ng-container>
+                                <ng-container *ngSwitchCase="'multiselect'" [ngSwitch]="field.field">
+                                    <div *ngSwitchCase="'multiBrand'">
+                                        <button mat-button color="primary" class="view-button"
+                                            (click)="openViewBrandsDialog(field)">
+                                            View Multibrands ({{ locationDetails[field.field]?.length }})
+                                        </button>
+                                    </div>
+                                    <div *ngSwitchCase="'fbMultiBrand'">
+                                        <button mat-button color="primary" class="view-button"
+                                            (click)="openViewBrandsDialog(field)">
+                                            View F&B Multibrands ({{ locationDetails[field.field]?.length }})
+                                        </button>
+                                    </div>
+                                    <div *ngSwitchDefault>
+                                        <div *ngFor="let selection of locationDetails[field.field]">
+                                            {{ field.isDisplayedInView ? (field | getFieldValueView: locationDetails: selection) : N_A }}
+                                        </div>
+                                    </div>
+                                </ng-container>
+                                <ng-container *ngSwitchCase="'workingDaysTable'">
+                                    <ng-container *ngIf="!locationDetails.is24Hours">
+                                        <table>
+                                            <tbody>
+                                                <tr *ngFor="let day of WORKING_DAYS_DEFAULT_VALUES">
+                                                    <th class="pe-2">{{ day.workingDay }}</th>
+                                                    <th>:</th>
+                                                    <ng-container *ngIf="locationDetails.workingDays | selectedDay: day as selected">
+                                                        <ng-container *ngIf="selected?.open && shouldFieldBeDisplayed(field); else closedRow">
+                                                            <td>
+                                                                <span class="green pe-2 px-2 fw-700">Open</span> from
+                                                                {{ selected?.openingHour | formatTime12 }} to
+                                                                {{ selected?.closingHour| formatTime12 }}
+                                                                <span class="px-1" *ngIf="selected?.nextDay">(next day)</span>
+                                                            </td>
+                                                        </ng-container>
+                                                    </ng-container>
+                                                    <ng-template #closedRow>
+                                                        <td class="red px-2 fw-700">Closed</td>
+                                                    </ng-template>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </ng-container>
+                                </ng-container>
+                                <ng-container *ngSwitchDefault>
+                                    <div *ngIf="field.subFields; else default">
+                                        <div *ngFor="let subfield of field.subFields; trackBy: locationManagementTrackByService.trackByField"
+                                            class="d-flex">
+                                            <span *ngIf="
+                                                    locationManagementHistoryDialogService.hasHistoryAuthority() &&
+                                                    locationFormService.isFormInFinalStatus(locationDetails) &&
+                                                    subfield.field !== 'totalSqm'
+                                                " class="pe-3" [ngClass]="
+                                                    locationManagementHistoryDialogService.fieldSupportsHistory(subfield)
+                                                        ? 'history-tooltip'
+                                                        : 'invisible'
+                                                " [matTooltip]="'Show Field History'" [matTooltipPosition]="'above'"
+                                                (keydown)="($event.key === 'Enter' || $event.key === ' ') &&
+                             locationManagementHistoryDialogService.openHistoryPopUp(subfield,dialog,locationId,dialogWidth,unitOfMeasure)"
+                                                (click)="
+                                                    locationManagementHistoryDialogService.openHistoryPopUp(
+                                                        subfield,
+                                                        dialog,
+                                                        locationId,
+                                                        dialogWidth,
+                                                        unitOfMeasure
+                                                    )
+                                                ">
+                                                <mat-icon class="info-icon">history</mat-icon>
+                                            </span>
+                                            <span *ngIf="subfield.field === 'totalSqm'" class="pe-3">
+                                                <mat-icon [matTooltip]="CHANGED_FROM_SIZE_MODULE"
+                                                    [matTooltipPosition]="'above'"
+                                                    class="yellow-color info-icon">help</mat-icon>
+                                            </span>
+
+                                            <span [ngClass]="{ red: subfield.field === 'totalSqm' }">
+                                                <span class="fw-700"
+                                                    [innerHTML]="subfield.label + ':' | unitSymbol: unitOfMeasure">
+                                                </span>
+                                                &nbsp;&nbsp;
+
+                                                <ng-container *ngIf="subfield.inputType === 'number'; then numericInput; else textInput">
+                                                </ng-container>
+
+                                                <ng-template #numericInput>
+                                                        {{(locationDetails?.[subfield.fieldContainer]?.[subfield.field] || 0) | number:'1.0-6'}}
+                                                </ng-template>
+
+                                                <ng-template #textInput>
+                                                    {{locationDetails?.[subfield.fieldContainer]?.[subfield.field]}}
+                                                </ng-template>
+
+                                                <span *ngIf="subfield.field === 'totalCommercialSpace'"
+                                                    [ngClass]="displayedDifferenceClass">
+                                                    {{ displayedDifference }}
+                                                </span>
+                                                <span class="ms-3" *ngIf="subfield.field === 'totalSqm'">
+                                                    <button class="view-button" mat-button color="primary"
+                                                        (click)="openLocationSizeDataDialog()">
+                                                        View Size Breakdown
+                                                    </button>
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <ng-template #default>
+                                        {{
+                                        locationManagementApplicabilityService.isFieldApplicable(field, locationDetails)
+                                        ||
+                                        !!locationDetails[field.field]
+                                        ? locationDetails[field.field]
+                                        : N_A
+                                        }}
+                                    </ng-template>
+                                </ng-container>
+                            </ng-container>
+                        </div>
+                    </div>
+                </ng-container>
+            </mat-expansion-panel>
+        </mat-accordion>
+    </div>
+</div>

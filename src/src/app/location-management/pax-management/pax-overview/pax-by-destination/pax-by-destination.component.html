@@ -1,0 +1,7 @@
+<div class="card widget-card">
+  <jhi-pax-tab-ribbon [configuration]="configuration" [paxDataType]="paxByDestination"
+   (onGridRefresh)="refreshGrid()" (onPeriodUpdate)="updatePeriod($event)" (onGranularityUpdate)="updateGranularity($event)"></jhi-pax-tab-ribbon>
+  <jhi-pax-by-destination-grid *ngIf="!updateInProgress && !!period" #paxByDestinationGrid [configuration]="configuration"
+    [period]="period" [granularity]="granularity">
+  </jhi-pax-by-destination-grid>
+</div>

@@ -1,0 +1,95 @@
+import { Component, Input } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { IPaxConfigurationSelection } from 'app/location-management/utils/pax-configuration-selection.model';
+import { PAX_BY_DESTINATION } from 'app/location-management/utils/pax-data-type-options.constants';
+import { DISABLED_DUE_TO_MULTIPLE_COUNTRIES, DISABLED_DUE_TO_MULTIPLE_SUBREGIONS, DISABLED_IN_DESTINATION_MODE_TOOLTIP } from 'app/location-management/utils/pax-configuration-general.constants';
+import { IPaxOverviewSelection } from 'app/location-management/utils/pax-overview-selection.model';
+import { IPaxPeriod } from 'app/location-management/utils/pax-period.model';
+import { PaxRuleVisualizationDialogComponent } from './pax-rule-visualization-dialog/pax-rule-visualization-dialog.component';
+
+@Component({
+    selector: 'jhi-rule-visualization',
+    templateUrl: './pax-rule-visualization.component.html',
+    styleUrls: ['../../../pax-management.scss']
+})
+export class PaxRuleVisualizationComponent {
+    @Input() configuration: IPaxOverviewSelection;
+    @Input() period: IPaxPeriod;
+    @Input() paxDataType: any;
+    @Input() granularity;
+
+    disabledInDestinationModeTooltip = DISABLED_IN_DESTINATION_MODE_TOOLTIP;
+    disabledDueToMultipleSubregions = DISABLED_DUE_TO_MULTIPLE_SUBREGIONS;
+    disabledDueToMultipleCountries = DISABLED_DUE_TO_MULTIPLE_COUNTRIES;
+    isActionDisabled: boolean;
+    tooltip: string;
+
+    dialogWidth = '500px';
+
+    constructor(public dialog: MatDialog, public router: Router) {}
+
+    ngOnInit() {
+        this.getViewConfigurationTooltip();
+        this.isActionDisabled = this.isPaxByDestination() || this.hasMultipleSubregions() || this.hasMultipleCountries();
+    }
+
+    openRuleVisualizationDialogComponent(): void {
+        this.dialog.open(PaxRuleVisualizationDialogComponent, {
+            data: {
+                configuration: this.configuration,
+                period: this.period,
+                granularity: this.granularity
+            },
+            width: this.dialogWidth,
+            autoFocus: false,
+            restoreFocus: false
+        });
+    }
+
+    viewConfiguration(): void {
+        this.writeConfigurationToSessionStorage();
+        this.navigateToConfiguration();
+    }
+
+    private writeConfigurationToSessionStorage(): void {
+        sessionStorage.setItem('configuration', JSON.stringify(this.configuration));
+    }
+
+    private navigateToConfiguration(): void {
+        this.router.navigate(['pax', 'configuration'], {
+            state: { configuration: this.mapToConfigurationSelection() }
+        });
+    }
+
+    getViewConfigurationTooltip(): void {
+        if (this.isPaxByDestination()) {
+            this.tooltip = this.disabledInDestinationModeTooltip;
+        } else if (this.hasMultipleSubregions()) {
+            this.tooltip = this.disabledDueToMultipleSubregions;
+        } else if (this.hasMultipleCountries()) {
+            this.tooltip = this.disabledDueToMultipleCountries;
+        }
+    }
+
+    hasMultipleSubregions(): boolean {
+        return this.configuration?.subregions && this.configuration.subregions.length > 1;
+    }
+
+    hasMultipleCountries(): boolean {
+        return this.configuration?.countries && this.configuration.countries.length > 1;
+    }
+
+    isPaxByDestination(): boolean {
+        return this.paxDataType && this.paxDataType.value === PAX_BY_DESTINATION.value;
+    }
+
+    mapToConfigurationSelection(): IPaxConfigurationSelection {
+        const configurationSelection: IPaxConfigurationSelection = {
+            subregion: this.configuration.subregions[0],
+            country: this.configuration.countries[0],
+            ...this.configuration
+        };
+        return configurationSelection;
+    }
+}

@@ -1,0 +1,125 @@
+<div class="d-table">
+    <div mat-dialog-title class="p-3 d-flex justify-content-between">
+        <h4 class="modal-title">
+            {{ selectedField.label }} - Track Changes{{ unitOfMeasure ? ' (' + unitOfMeasure + ')' : '' }}
+        </h4>
+        <button type="button" class="btn-close" (click)="close()"></button>
+    </div>
+
+    <div class="d-table" mat-dialog-content>
+        <p-treeTable
+            #historyTreeTable
+            class="history-table"
+            [value]="rows"
+            [columns]="tableColumns"
+            [scrollable]="true"
+            [scrollHeight]="'320px'"
+            [ngClass]="treeTableVerticalScrollbarClass"
+            [reorderableColumns]="true"
+            [resizableColumns]="true"
+        >
+            <ng-template pTemplate="colgroup" let-columns>
+                <colgroup>
+                    <col
+                        *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                        [ngStyle]="{ width: col.type === 'expandable' && fieldIsExpandable() ? col.columnSize + 'px' : 'auto' }"
+                    />
+                </colgroup>
+            </ng-template>
+            <ng-template pTemplate="header" let-columns>
+                <tr>
+                    <th
+                        *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                        [ttSortableColumn]="col.sortField"
+                        [ttSortableColumnDisabled]="!col.sortable"
+                        ttResizableColumn
+                        [ttResizableColumnDisabled]="!col.resizable"
+                        ttReorderableColumn
+                        [ttReorderableColumnDisabled]="!col.reorderable"
+                        class="wrapper-column"
+                        scope="col"
+                    >
+                        <div class="d-flex justify-content-between header-wrapper" [ngSwitch]="col.type">
+                            <div class="header-text">{{ col.header }}</div>
+                            <div *ngSwitchCase="'expandable'">
+                                <p-treeTableSortIcon
+                                    *ngIf="!fieldIsExpandable()"
+                                    [field]="col.field"
+                                    class="float-end"
+                                ></p-treeTableSortIcon>
+                            </div>
+                            <div *ngSwitchDefault>
+                                <p-treeTableSortIcon *ngIf="col.sortable" [field]="col.field" class="float-end"></p-treeTableSortIcon>
+                            </div>
+                        </div>
+                    </th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-rowNode let-rowData="rowData" let-columns="columns">
+                <tr>
+                    <td *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField" [ngSwitch]="col.type">
+                        <div *ngSwitchCase="'expandable'">
+                            <div *ngIf="fieldIsExpandable()" class="text-center">
+                                <p-treeTableToggler [rowNode]="rowNode"></p-treeTableToggler>
+                            </div>
+                            <div *ngIf="!fieldIsExpandable()" [ngSwitch]="selectedField.inputType">
+                                <div *ngSwitchCase="'radio'">
+                                    {{ rowData[col.field] | yesNo }}
+                                </div>
+                                <div *ngSwitchCase="'checkbox'">
+                                    {{ rowData[col.field] | yesNo }}
+                                </div>
+                                <div *ngSwitchCase="'date'">
+                                    {{ rowData[col.field] | date: 'dd/MM/yyyy' }}
+                                </div>
+                                <div *ngSwitchCase="'dialogInput'">
+                                    {{ rowData[col.field] | unitConversion: SQM_VALUE:unitOfMeasure | number: '1.2-2' }}
+                                </div>
+                                <div *ngSwitchCase="'number'">
+                                    {{ rowData[col.field] | unitConversion: SQM_VALUE:unitOfMeasure | number: '1.2-2' }}
+                                </div>
+                                <div *ngSwitchDefault [matTooltip]="rowData[col.field]" class="text-overflow">
+                                    {{ rowData[col.field] }}
+                                </div>
+                            </div>
+                        </div>
+                        <div *ngSwitchCase="'datetime'">
+                            {{ rowData[col.field] | date: 'dd/MM/yyyy hh:mm:ss a' }}
+                        </div>
+                        <div *ngSwitchCase="'date'">
+                            {{ rowData[col.field] | date: 'dd/MM/yyyy' }}
+                        </div>
+                        <div *ngSwitchCase="'user'">
+                            {{ rowData[col.field] | titlecase }}
+                        </div>
+                        <div *ngSwitchCase="'day'">
+                            {{ rowData[col.field] | titlecase }}
+                        </div>
+                        <div *ngSwitchCase="'time'">
+                            {{ rowData[col.field] | uppercase }}
+                        </div>
+                        <div *ngSwitchCase="'multiple-lines'">
+                            <div *ngFor="let line of rowData[col.field]">
+                                {{ col.labelToDisplay ? line[col.labelToDisplay] : line }}
+                            </div>
+                        </div>
+                        <div *ngSwitchDefault>
+                            {{ rowData[col.field] }}
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage" let-columns>
+                <tr>
+                    <td [attr.colspan]="columns.length" class="no-record-text fs-6">
+                        No rows found
+                    </td>
+                </tr>
+            </ng-template>
+        </p-treeTable>
+    </div>
+
+    <div mat-dialog-actions class="p-3 justify-content-end">
+        <button mat-button color="primary" (click)="close()"><fa-icon [icon]="'check'"></fa-icon>&nbsp;<span>OK</span></button>
+    </div>
+</div>

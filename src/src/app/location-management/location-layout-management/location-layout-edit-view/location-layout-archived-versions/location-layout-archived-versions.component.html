@@ -1,0 +1,103 @@
+<div class="card widget-card tight-container">
+  <div class="d-flex justify-content-end">
+    <button id="clearFiltersButton" mat-button color="warn" class="clear-filters-btn mb-2" (click)="clearFilters()">
+      <fa-icon [icon]="'filter'"></fa-icon> &nbsp;
+      <span>Clear filters</span>
+    </button>
+  </div>
+  <p-table id="archivedVersionsTable" #archivedVersionsTable class="locations-table no-borders-small-text-table"
+    [value]="tableRows" [columns]="gridCols" [scrollable]="true" scrollHeight="500px" [paginator]="!!tableRows.length"
+    [rows]="rowsPerPage" [totalRecords]="totalRecords" [rowTrackBy]="rowTrackById" [lazy]="true"
+    (onLazyLoad)="lazyLoad($event)" [reorderableColumns]="true" filterDelay="1000"
+    [rowsPerPageOptions]="[10,20,50]" [loading]="loading$ | async">
+    <ng-template pTemplate="colgroup" let-columns>
+      <colgroup>
+        <col *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField"
+          [ngStyle]="{'width.px': col.columnSize ? col.columnSize : 200}">
+      </colgroup>
+    </ng-template>
+
+    <ng-template pTemplate="header" let-columns>
+      <tr class="header-labels-row">
+        <th [id]="col.field"
+          *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField" class="wrapper-column"
+          [ngSwitch]="col.field" [pSortableColumn]="col.sortField"
+          [pSortableColumnDisabled]="!col.sortable" pReorderableColumn [pReorderableColumnDisabled]="!col.reorderable">
+          <div class="d-flex justify-content-between align-items-center header-wrapper">
+            <div class="header-text">{{col.header}}</div>
+            <p-sortIcon *ngIf="col.sortable" class="float-right" [field]="col.sortField || col.field">
+            </p-sortIcon>
+          </div>
+        </th>
+      </tr>
+      <tr class="header-filter-row">
+        <th [id]="col.field"
+          *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField"
+          [ngSwitch]="col.filterType" class="header-height">
+          <div *ngSwitchCase="'text'">
+            <input pInputText class="filter-input" type="text" placeholder="Type to Search..."
+              (input)="archivedVersionsTable.filter($event.target.value, col.filterField, 'contains'); isSearchFilter = true;"
+              [(ngModel)]="filters[col.filterField]">
+          </div>
+          <div *ngSwitchCase="'date'">
+            <p-calendar appendTo="body" selectionMode="single" readonlyInput="true" monthNavigator="true"
+              showButtonBar="true" placeholder="Select Date..." [showOtherMonths]="false"
+              [(ngModel)]="filters[col.filterField]" todayButtonStyleClass="primary-calendar-button"
+              clearButtonStyleClass="secondary-calendar-button" dateFormat="dd/mm/yy"
+              (onSelect)="archivedVersionsTable.filter($event, col.filterField, 'contains'); isSearchFilter = true"
+              (onClearClick)="archivedVersionsTable.filter($event, col.filterField, 'contains'); isSearchFilter = true">
+            </p-calendar>
+          </div>
+        </th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-columns="columns" let-location>
+      <tr class="row-height">
+        <td *ngFor="let col of columns;trackBy:locationManagementTrackByService.trackByField" [ngSwitch]="col.type">
+
+          <div *ngSwitchCase="'buttons'" class="text-center">
+            <button class="icon-btn" [matMenuTriggerFor]="menu" aria-label="Actions" matTooltip="Actions">
+              <mat-icon class="archived-versions-icon">more_vert</mat-icon>
+            </button>
+            <mat-menu #menu="matMenu">
+              <button mat-menu-item (click)="openLayoutDetails(location)">
+                <span>Details</span>
+              </button>
+              <button mat-menu-item (click)="downloadLayoutPackage(location)">
+                <span>Download</span>
+              </button>
+              <button mat-menu-item (click)="shareLayout(location)">
+                <span>Share</span>
+              </button>
+            </mat-menu>
+          </div>
+
+          <div *ngSwitchCase="'date'">
+            {{location[col.field] | date: 'dd/MM/yyyy'}}
+          </div>
+
+          <div *ngSwitchDefault>
+            {{ location[col.field]}}
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage" let-frozen="frozen">
+      <tr>
+        <td [attr.colspan]="gridCols.length" *ngIf="!totalRecords">
+          <span class="no-record-text">
+            No requests found.
+          </span>
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="paginatorright">
+      <div *ngIf="tableRows && tableRows.length">
+        <b>{{firstRecord}} - {{lastRecord}}</b> out of <b>{{totalRecords}}</b>
+        records
+      </div>
+    </ng-template>
+  </p-table>
+</div>

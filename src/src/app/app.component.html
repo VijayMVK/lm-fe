@@ -1,0 +1,10 @@
+<div class="main-content d-flex flex-column">
+  <app-header *ngIf="!hideHeaderAndMenu"></app-header>
+  <app-menu *ngIf="!hideHeaderAndMenu"></app-menu>
+
+  <div class="card jh-card home-card d-flex flex-column flex-fill position-relative"  [@routeAnimations]="o?.activatedRouteData?.animation">
+    <router-outlet #o="outlet"></router-outlet>
+
+  </div>
+
+</div>

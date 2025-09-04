@@ -1,0 +1,28 @@
+<div class="row me-0 font-size-14">
+    <div class="d-flex flex-column col-md-4 col-12 pe-0 pe-md-2">
+        <div>
+            <jhi-configuration-selection (onConfigurationChange)="updateConfiguration($event)"> </jhi-configuration-selection>
+        </div>
+        <div *ngIf="!!this.paxConfiguration">
+            <jhi-versions-overview
+                #versionsOverview
+                [paxConfiguration]="paxConfiguration"
+                (onVersionSelect)="updateVersion($event)"
+                (onPreviousVersionDetection)="updatePreviousVersion($event)"
+            >
+            </jhi-versions-overview>
+        </div>
+    </div>
+
+    <div class="col-md-8 col-12 pe-0">
+        <lm-jhi-alert></lm-jhi-alert>
+        <jhi-aggregation-rule-editor
+            *ngIf="!!this.version"
+            [paxConfiguration]="paxConfiguration"
+            [version]="version"
+            [previousVersion]="previousVersion"
+            (onEditorClose)="closeEditor($event)"
+        >
+        </jhi-aggregation-rule-editor>
+    </div>
+</div>

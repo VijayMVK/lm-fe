@@ -1,0 +1,156 @@
+<h1 mat-dialog-title class="mb-0">
+    Please provide the following information, mandatory for saving the changes
+</h1>
+
+<mat-dialog-content class="d-flex flex-column">
+    <form [formGroup]="reasonForm">
+        <div class="row">
+            <div class="col-3">
+                <label class="mt-4" for="reason">
+                    Change Reason<span class="red me-1">*</span>:
+                </label>
+            </div>
+            <div class="col-4">
+                <mat-form-field class="font-size-14 w-100">
+                        <mat-label class="font-size-14" [ngStyle]="{'color': REASON_RGB_VALUE}">Select Reason</mat-label>
+                        <input matInput jhiPreventUnwantedKeys placeholder="Type to Search" [matAutocomplete]="changeReasons" name="reason"
+                            formControlName="reason" [required]="true" required (keyup)="getChangeReasons($event)"
+                            (focus)="getChangeReasons($event)" id="reason" (blur)="onAutocompleteBlur()">
+                        <mat-autocomplete #changeReasons="matAutocomplete">
+                            <mat-option *ngFor="let reasonOption of reasonsOptions" [value]="reasonOption">
+                                {{ reasonOption }}
+                            </mat-option>
+                        </mat-autocomplete>
+                        <button *ngIf="reasonForm.get('reason')?.value" matSuffix mat-icon-button aria-label="Clear"
+                                (click)="clear('reason', $event)">
+                            <mat-icon class="close-icon">close</mat-icon>
+                        </button>
+                    </mat-form-field>
+                    <mat-error *ngIf="reasonForm.get('reason')?.touched && reasonForm.get('reason')?.invalid && reasonForm.get('reason')?.errors?.required" class="inline-error font-size-12">
+                      This field is required.
+                  </mat-error>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-3">
+                <label class="mt-4" for="effectiveDate">
+                    Effective Date
+                    <span class="red" *ngIf="data?.location?.locationOperationalSize?.effectiveDate">*</span>
+                    <span [ngClass]="data?.location?.locationOperationalSize?.effectiveDate ? 'ms-3' : 'ms-4'">:</span>
+                </label>
+            </div>
+            <div class="col-4">
+                <mat-form-field class="w-100">
+                    <input matInput readonly [matDatepicker]="picker" formControlName="effectiveDate"
+                        (click)="picker.open()" id="effectiveDate" [min]="data?.id | minEffectiveDateCalendar: minEffectiveDate">
+                    <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                    <button *ngIf="reasonForm.controls['effectiveDate']?.value" matSuffix mat-icon-button
+                        aria-label="Clear" (click)="clear('effectiveDate', $event)">
+                        <mat-icon class="close-icon">close</mat-icon>
+                    </button>
+                    <mat-datepicker #picker></mat-datepicker>
+                </mat-form-field>
+                <mat-error
+                    *ngIf="reasonForm.get('effectiveDate')?.touched && reasonForm.get('effectiveDate')?.invalid && reasonForm.get('effectiveDate')?.errors?.required"
+                    class="inline-error font-size-12">
+                    Required field.
+                </mat-error>
+            </div>
+            <ng-container *ngIf="data?.location?.locationOperationalSize?.effectiveDate">
+                <div class="col-5">
+                    <button mat-button color="primary" class="mx-4 mt-3 grid-btn clear-filters-btn"
+                        (click)="useRecommendedDate()" [disabled]="data?.location?.locationOperationalSize?.effectiveDate | effectiveDateLowerThanMin: minEffectiveDate">
+                        Use recommended date 
+                    </button>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-9 font-size-14">
+                    <div class="d-flex align-items-center">
+                        <mat-icon class="info-icon me-2">info</mat-icon>
+                        <p class="mt-3">
+                            Since a change was identified in the Total Location size value please consider:
+                        </p>
+                    </div>
+
+                    <span class="ms-4 ps-2">Last change of the Total Operational Space was effective on
+                        {{data?.location?.locationOperationalSize?.effectiveDate | date:'dd-MMMM-yyyy' }}.
+                    </span>
+                    <p class="ms-4 ps-2">We recommend using the same date for the current change</p>
+                </div>
+                <div class="col-3"></div>
+                <div class="col-9">
+                    <mat-checkbox formControlName="locationSizeConfirmed" class="ps-1">
+                        I confirm the Location size data update</mat-checkbox><br>
+                    <mat-error
+                        *ngIf="reasonForm.get('locationSizeConfirmed')?.touched && reasonForm.get('locationSizeConfirmed')?.invalid && reasonForm.get('locationSizeConfirmed')?.errors?.required"
+                        class="inline-error font-size-12">
+                        Required field.
+                    </mat-error>
+                </div>
+            </ng-container>
+        </div>
+        <div class="row mt-3 align-items-baseline">
+            <div class="col-3">
+                <span class="mt-4">
+                    Data Validation<span class="me-3"></span>:
+                </span>
+            </div>
+            <div class="col-9 dataValidation location-management-accordion">
+                <p-accordion>
+                    <p-accordionTab>
+                        <ng-template pTemplate="header">
+                            <div class="d-flex align-items-center">
+                                <jhi-location-size-status-indicator [dataAccuracyStatus]="dataAccuracyStatus"
+                                    [dataAccuracyStatusClass]="dataAccuracyStatus?.toLocaleLowerCase()"
+                                    [isDialog]="true">
+                                </jhi-location-size-status-indicator>
+                                <fa-icon icon="warning" class="event-shop cursor-help info-icon mx-4"
+                                    matTooltip="Expand for more info" matTooltipPosition="above"></fa-icon>
+                            </div>
+                        </ng-template>
+                        <div class="mt-3 font-size-14">
+                            <span class="mt-2">This status is calculated based on current data restrictions:</span>
+                            <jhi-location-size-status-indicator
+                                [dataAccuracyStatusClass]="DATA_ACCURACY_STATUS?.VERIFIED?.toLocaleLowerCase()"
+                                [dataAccuracyStatus]="DATA_ACCURACY_STATUS?.VERIFIED" [isInfo]="true" [isDialog]="true">
+                            </jhi-location-size-status-indicator>
+                            <ul>
+                                <li>The Total Location size equals the Total Operational Space.</li>
+                                <li>There is unmapped space which is less or equal than 3% of Total Location size.</li>
+                            </ul>
+                            <jhi-location-size-status-indicator
+                                [dataAccuracyStatusClass]="DATA_ACCURACY_STATUS?.ESTIMATED?.toLocaleLowerCase()"
+                                [dataAccuracyStatus]="DATA_ACCURACY_STATUS?.ESTIMATED" [isInfo]="true"
+                                [isDialog]="true">
+                            </jhi-location-size-status-indicator>
+                            <ul>
+                                <li>The Total Location size equals the Total Operational Space.</li>
+                                <li>There is unmapped space which is greater than 3% of Total Location size</li>
+                            </ul>
+                            <jhi-location-size-status-indicator
+                                [dataAccuracyStatusClass]="DATA_ACCURACY_STATUS?.UNVERIFIED?.toLocaleLowerCase()"
+                                [dataAccuracyStatus]="DATA_ACCURACY_STATUS?.UNVERIFIED" [isInfo]="true"
+                                [isDialog]="true">
+                            </jhi-location-size-status-indicator>
+                            <ul>
+                                <li>The Total Location size is different from the Total Operational Space.</li>
+                                <li>There is unmapped space from the automatic update of the Total Operational Space.
+                                </li>
+                            </ul>
+                        </div>
+                    </p-accordionTab>
+                </p-accordion>
+            </div>
+        </div>
+    </form>
+</mat-dialog-content>
+
+<mat-dialog-actions class="p-3 pb-0 justify-content-end">
+    <button mat-stroked-button color="warn" (click)="close()" class="me-0">
+        <fa-icon icon="ban" class="me-2"></fa-icon><span>Cancel</span>
+    </button>
+
+    <button mat-button color="primary" (click)="close(reasonForm?.getRawValue())" [disabled]="reasonForm.invalid"
+        class="proceed-btn"><fa-icon icon="save" class="me-2"></fa-icon><span>Save</span>
+    </button>
+</mat-dialog-actions>

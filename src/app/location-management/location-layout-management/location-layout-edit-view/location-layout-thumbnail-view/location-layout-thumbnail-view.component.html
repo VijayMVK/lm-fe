@@ -1,0 +1,49 @@
+<div class="d-flex py-1 location-layout-thumbnail-wrap">
+  <div *ngIf="!!thumbnails && !!thumbnails.length; then thumbnailsDisplay else noThumbnailsDisplay"></div>
+  <ng-template #thumbnailsDisplay>
+    <mat-card class="location-layout-thumbnail" *ngFor="let thumbnail of thumbnails"
+      [class.thumbnail-selected]="thumbnail.isSelected">
+      <mat-card-header></mat-card-header>
+      <span [ngSwitch]="thumbnail.fileType" class="d-block text-center">
+        <img *ngSwitchCase="'pdf'" src="../../../../../assets/images/location-management-assets/layout-file-icons/PDF.png" height="75px" width="75px" alt="pdf"/>
+        <img *ngSwitchCase="'dwg'" src="../../../../../assets/images/location-management-assets/layout-file-icons/DWG.png" height="75px" width="75px" alt="dwg"/>
+        <img *ngSwitchCase="'cad'" src="../../../../../assets/images/location-management-assets/layout-file-icons/CAD.png" height="75px" width="75px" alt="cad"/>
+      </span>
+      <mat-card-content class="mb-0 pt-3 pb-2">
+        <p class="clipped-text" [matTooltip]="thumbnail.name" [matTooltipPosition]="'above'">
+          {{thumbnail.name}}
+        </p>
+      </mat-card-content>
+      <mat-card-actions class="d-flex align-items-center justify-content-between">
+        <mat-checkbox [(ngModel)]="thumbnail.isSelected" (change)="onSelect()"
+          class="thumbnail-checkbox pe-2"></mat-checkbox>
+        <mat-icon *ngIf="thumbnail.pendingDeletion" class="thumbnail-view-icon">delete_forever</mat-icon>
+        <button class="icon-btn float-right grid-menu thumbnail-menu" [matMenuTriggerFor]="menu" aria-label="Actions" matTooltip="Actions">
+          <mat-icon class="thumbnail-view-icon">more_vert</mat-icon>
+        </button>
+      </mat-card-actions>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="openFileDetail(thumbnail)">
+          <span>Details</span>
+        </button>
+        <button mat-menu-item *ngIf="isMenuOptionVisible()" (click)="openFileDetail(thumbnail, true)">
+          <span>Edit</span>
+        </button>
+        <button mat-menu-item *ngIf="isMenuOptionVisible()" (click)="markFile(thumbnail)">
+          <span>{{ thumbnail && thumbnail.pendingDeletion ? 'Restore file' : 'Mark for deletion'}}</span>
+        </button>
+        <button mat-menu-item (click)="downloadFile(thumbnail)">
+          <span>Download</span>
+        </button>
+        <button mat-menu-item [disabled]="!isPDF(thumbnail)" (click)="printFile(thumbnail)">
+          <span>Print</span>
+        </button>
+      </mat-menu>
+    </mat-card>
+  </ng-template>
+  <ng-template #noThumbnailsDisplay>
+    <b>
+      No requests found.
+    </b>
+  </ng-template>
+</div>

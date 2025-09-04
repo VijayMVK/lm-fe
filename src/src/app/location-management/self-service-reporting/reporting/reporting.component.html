@@ -1,0 +1,10 @@
+<div class="card widget-card me-2 mt-3">
+    <div class="row">
+        <div [ngClass]="showPanel ? 'col-8' : 'col-12'">
+            <jhi-reporting-table [showPanel]="showPanel"></jhi-reporting-table>
+        </div>
+        <div class="col-4" *ngIf="showPanel">
+            <jhi-report-panel [panelData]="panelData" (onClose)="closePanel()"></jhi-report-panel>
+        </div>
+    </div>
+</div>

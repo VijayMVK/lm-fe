@@ -1,0 +1,241 @@
+<div class="pb-2 d-flex" [ngClass]="isLocationSizeManagerOnly ? 'justify-content-end' : 'justify-content-between'">
+    <button
+        *ngIf="!isLocationSizeManagerOnly"
+        id="selectAllButton"
+        mat-stroked-button
+        class="grid-btn"
+        [disabled]="!tableRows || tableRows?.length === 0"
+        (click)="selectAllAcrossPages()"
+    >
+        {{ !allSelectedAcrossPages ? 'Select' : 'Deselect' }} All
+    </button>
+    <button id="clearFiltersButton" mat-button color="warn" class="grid-btn clear-filters-btn" (click)="clearFilters()">
+        <fa-icon [icon]="'filter'"></fa-icon> &nbsp;
+        <span>Clear filters</span>
+    </button>
+</div>
+<p-table
+    #tableCompanies
+    [value]="tableRows"
+    class="companies-table"
+    styleClass="p-datatable-striped"
+    [columns]="allCols"
+    [scrollable]="true"
+    scrollHeight="500px"
+    [paginator]="!!tableRows.length"
+    [rows]="rowsPerPage"
+    [totalRecords]="totalRecords"
+    [rowTrackBy]="rowTrackById"
+    [lazy]="true"
+    (onLazyLoad)="lazyLoad($event)"
+    filterDelay="1000"
+    [resizableColumns]="true"
+    [reorderableColumns]="true"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [loading]="loading$ | async"
+>
+    <ng-template pTemplate="header" let-columns>
+        <tr class="header-labels-row">
+            <th scope="colgroup"
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                class="wrapper-column"
+                [ngSwitch]="col.field"
+                [pSortableColumn]="col.sortField"
+                [pSortableColumnDisabled]="!col.sortable"
+                pReorderableColumn
+                [pReorderableColumnDisabled]="!col.reorderable"
+                pResizableColumn
+                [pResizableColumnDisabled]="!col.resizable"
+                pFrozenColumn
+                [frozen]="col.frozen"
+                [style]="{ 'min-width': col.columnSize ? col.columnSize + 'px' : '40px' }"
+            >
+                <div *ngSwitchCase="'checkbox'" class="text-center">
+                    <mat-checkbox [(ngModel)]="allSelectedOnPage" (change)="selectAllOnPage($event)" [disabled]="!totalRecords">
+                    </mat-checkbox>
+                </div>
+                <div *ngSwitchDefault class="d-flex justify-content-between align-items-center header-wrapper">
+                    <div class="header-text">{{ col.header }}</div>
+                    <p-sortIcon *ngIf="col.sortable" class="float-end" [field]="col.sortField"> </p-sortIcon>
+                </div>
+            </th>
+        </tr>
+        <tr class="header-filter-row">
+            <th scope="colgroup"
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                [ngSwitch]="col.filterType"
+                class="header-height"
+                alignFrozen="left"
+                pFrozenColumn
+                [frozen]="col.frozen"
+                style="min-width: 40px"
+            >
+                <div *ngSwitchCase="'multiselect'" class="aligned-filter">
+                    <p-multiSelect
+                        #multiselectFilters
+                        [options]="this[col.filterOptions]"
+                        optionLabel="label"
+                        defaultLabel="Select..."
+                        appendTo="body"
+                        [style]="{ width: '100%' }"
+                        dataKey="id"
+                        [(ngModel)]="filters[col.filterField]"
+                        filterPlaceHolder="Type To Search"
+                        class="location-management-multiselect"
+                        [panelStyleClass]="'location-module-multiselect'"
+                        maxSelectedLabels="0"
+                        (onChange)="
+                            resetSelectedCompanies(); tableCompanies.filter($event.value, col.filterField, 'equals'); isSearchFilter = true
+                        "
+                    >
+                        <ng-template let-item pTemplate="item">
+                            <span>{{col.showUnderscore ? item.label : (item.label | removeUnderscorePipe)}}</span>
+                        </ng-template>
+                    </p-multiSelect>
+                </div>
+                <div *ngSwitchCase="'range'" class="pb-2">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            {{ filters[col.filterField]?.[0] }}
+                        </div>
+                        <div>
+                            {{ filters[col.filterField]?.[1] }}
+                        </div>
+                    </div>
+                    <div class="pt-1">
+                        <p-slider
+                            [min]="0"
+                            [max]="100"
+                            [range]="true"
+                            [(ngModel)]="filters[col.filterField]"
+                            (onChange)="
+                                resetSelectedCompanies(); tableCompanies.filter($event, col.filterField, 'equals'); isSearchFilter = true
+                            "
+                        >
+                        </p-slider>
+                    </div>
+                </div>
+                <div *ngSwitchCase="'text'">
+                    <input
+                        pInputText
+                        class="filter-input"
+                        type="text"
+                        placeholder="Type to Search..."
+                        (input)="
+                            resetSelectedCompanies();
+                            tableCompanies.filter($event.target.value, col.filterField, 'contains');
+                            isSearchFilter = true
+                        "
+                        [(ngModel)]="filters[col.filterField]"
+                    />
+                </div>
+                <div *ngSwitchCase="'dateRange'">
+                    <p-calendar
+                        appendTo="body"
+                        selectionMode="range"
+                        readonlyInput="true"
+                        monthNavigator="true"
+                        showButtonBar="true"
+                        placeholder="Select Range..."
+                        [showOtherMonths]="false"
+                        [(ngModel)]="filters[col.filterField]"
+                        todayButtonStyleClass="primary-calendar-button"
+                        clearButtonStyleClass="secondary-calendar-button"
+                        dateFormat="dd/mm/yy"
+                        (onSelect)="performFilterSearch($event, col, 'contains')"
+                        (onClearClick)="performFilterSearch($event, col, 'contains')">
+                    </p-calendar>
+                </div>
+            </th>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-columns="columns" let-company>
+        <tr class="row-height">
+            <td
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                alignFrozen="left"
+                pFrozenColumn
+                [frozen]="col.frozen"
+                [ngSwitch]="col.type"
+                [style.max-width]="getMaxWidth(col)"
+                class="limited-text"
+                [ngClass]="{ 'p-resizable-column': col.resizable }"
+            >
+                <div *ngSwitchCase="'checkbox'" class="text-center">
+                    <mat-checkbox disableRipple [checked]="selectedCompanyIds | rowSelected: company.id" (change)="selectItem($event, company)"></mat-checkbox>
+                </div>
+                <div *ngSwitchCase="'string'"
+                [style.max-width]="getMaxWidth(col)" class="limited-text"
+                [matTooltip]="col.showUnderscore ? company[col.field] : (company[col.field] | removeUnderscorePipe)"
+                [matTooltipPosition]="'above'">
+                    {{col.showUnderscore ? company[col.field] : (company[col.field] | removeUnderscorePipe)}}
+                </div>
+                <a *ngSwitchCase="'locationsPopUp'" class="href-style" (click)="getLocationsByCompanyAndStatus(company, col.field)">
+                    {{ company[col.field] }}
+                </a>
+                <div *ngSwitchCase="'object'" [matTooltip]="company[col.field][col.labelToDisplay]" [matTooltipPosition]="'above'">
+                    {{ company[col.field][col.labelToDisplay] }}
+                </div>
+                <div *ngSwitchCase="'completion'" class="text-center">
+                    <mat-chip-option class="d-block fw-700" [selectable]="false" [color]="company[col.field] | barColor">
+                        {{ company[col.field] || null | floor }}%
+                    </mat-chip-option>
+                </div>
+                <div *ngSwitchCase="'activeStatus'" class="button-row">
+                    <button
+                        class="btn btn-sm w-75"
+                        disabled
+                        [ngClass]="(company.activeStatus | isCompanyActive)"
+                        style="opacity:1;"
+                    >
+                        {{ company[col.field] || 'INACTIVE' }}
+                    </button>
+                </div>
+                <div *ngSwitchCase="'buttons'" class="button-row">
+                    <div class="d-flex justify-content-around">
+                        <button class="icon-btn" [routerLink]="['/companies/view', company.id]">
+                            <fa-icon [icon]="'eye'" matTooltip="View Company" [matTooltipPosition]="'above'"> </fa-icon>
+                        </button>
+                        <mat-divider *ngIf="!isLocationSizeManagerOnly" [vertical]="true"></mat-divider>
+                        <button *ngIf="!isLocationSizeManagerOnly" class="icon-btn" [ngClass]="{'greyed-out': company | disableCompanyEdit}"
+                            [disabled]="company | disableCompanyEdit" [routerLink]="['/companies/edit', company.id]">
+                            <fa-icon icon="edit" matTooltipPosition="above"
+                                [matTooltip]="(company | disableCompanyEdit) ? COMPANY_CANNOT_EDIT : 'Edit Company'"></fa-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <div *ngSwitchCase="'date'" [matTooltip]="company[col.field] | date: 'dd/MM/yyyy'" [matTooltipPosition]="'above'">
+                    {{ company[col.field] | date: 'dd/MM/yyyy' }}
+                </div>
+
+                <div
+                    *ngSwitchDefault
+                    [style.max-width]="getMaxWidth(col)" class="limited-text"
+                    [matTooltip]="col.showUnderscore ? (company[col.field]) : (company[col.field] | removeUnderscorePipe)"
+                    matTooltipPosition="above">
+                    {{ col.showUnderscore ? (company[col.field] || null) : (company[col.field] || null | removeUnderscorePipe) }}
+                </div>
+            </td>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage" let-frozen="frozen">
+        <tr>
+            <td [attr.colspan]="allCols.length" *ngIf="!totalRecords">
+                <span class="no-record-text">
+                    No rows found.
+                </span>
+            </td>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="paginatorleft">
+    </ng-template>
+    <ng-template pTemplate="paginatorright">
+        <div *ngIf="tableRows && tableRows.length">
+            <b>{{ firstRecord }} - {{ lastRecord }}</b> out of <b>{{ totalRecords }}</b>
+            records
+        </div>
+    </ng-template>
+</p-table>

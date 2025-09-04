@@ -1,0 +1,34 @@
+<div class="d-flex py-1">
+    <div
+        id="totalCompanies"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': selectedKPIList === TOTAL_COMPANIES_KPI }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getCompaniesByKpiStatus(TOTAL_COMPANIES_KPI)"
+        (click)="getCompaniesByKpiStatus(TOTAL_COMPANIES_KPI)"
+    >
+        <p>Total Companies</p>
+        <p class="text-end">{{ kpiInfo.totalCompanies }}</p>
+    </div>
+
+    <div
+        id="submittedRequests"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': selectedKPIList === SUBMITTED_REQUESTS_KPI }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getCompaniesByKpiStatus(SUBMITTED_REQUESTS_KPI)"
+        (click)="getCompaniesByKpiStatus(SUBMITTED_REQUESTS_KPI)"
+    >
+        <p>Submitted Requests</p>
+        <p class="text-end">{{ kpiInfo.submittedRequests }}</p>
+    </div>
+
+    <div
+        id="draftRequests"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': selectedKPIList === DRAFT_REQUESTS_KPI }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getCompaniesByKpiStatus(DRAFT_REQUESTS_KPI)"
+        (click)="getCompaniesByKpiStatus(DRAFT_REQUESTS_KPI)"
+    >
+        <p>Draft Requests</p>
+        <p class="text-end">{{ kpiInfo.draftRequests }}</p>
+    </div>
+</div>

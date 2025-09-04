@@ -1,0 +1,370 @@
+<div *ngIf="!!locationSqmData">
+    <div *ngIf="this.currentOpeningMode === RIGHT_PANEL_OPENING_MODS.EDIT; then editHeader; else viewHeader"></div>
+    <ng-template #editHeader>
+        <h5>{{ locationSqmData?.location?.globalName }} - {{ locationSqmData?.location?.globalCode }}</h5>
+    </ng-template>
+
+    <ng-template #viewHeader>
+        <span class="d-flex justify-content-between">
+            <span
+                class="d-flex cursor-pointer"
+                [matTooltip]="'Press to view the full shop details'"
+                [matTooltipPosition]="'above'"
+                (keydown)="($event.key === 'Enter' || $event.key === ' ') && navigateToLocationView()"
+                (click)="navigateToLocationView()"
+            >
+                <mat-icon class="shop-link shop-link-icon me-2">link</mat-icon>
+                <h5 class="shop-link-name">{{ locationSqmData?.location?.globalName }} - {{ locationSqmData?.location?.globalCode }}</h5>
+            </span>
+
+            <button id="toMedia" *ngIf="hasLayoutAccess()" class="mb-2" mat-raised-button color="warn"
+            [routerLink]="['/location-layout/view', locationSqmData.location.id]">
+            <fa-icon [icon]="'arrow-right'" matTooltip="To Location Media"></fa-icon>&nbsp;
+                <span>To Location Media</span>
+            </button>
+        </span>
+    </ng-template>
+
+    <div class="location-details-section px-2 py-1">
+        <div class="row">
+            <span class="col-4">Local Site Code:&nbsp;</span>
+            <span class="fw-700 col-2">{{ locationSqmData?.location?.localShopCode || '-' }}</span>
+            <span class="col-4">Location Status:&nbsp;</span>
+            <span class="fw-700 col-2">{{ locationSqmData?.location?.locationStatus || '-' }}</span>
+        </div>
+        <div class="row">
+            <span class="col-4">CFIN Site Code:&nbsp;</span>
+            <span class="fw-700 col-2">{{ locationSqmData?.location?.hfmShopCode || '-' }}</span>
+            <span class="col-4">Location Type:&nbsp;</span>
+            <span class="fw-700 col-2">{{ locationSqmData?.location?.locationType || '-' }}</span>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center pt-2">
+        <div class="d-flex">
+            <h5>
+                Location Size Details:
+            </h5>
+            <jhi-location-size-status-indicator [dataAccuracyStatus]="selectedLocation.dataAccuracyStatus"
+                [dataAccuracyStatusClass]="selectedLocation.determinedClass">
+            </jhi-location-size-status-indicator>
+        </div>
+        <div class="d-flex">
+            <span [matTooltip]="TOTAL_OPERATIONAL_SIZE_TOOLTIP" [matTooltipPosition]="'above'">
+                <mat-icon class="yellow-color me-1 info-icon">help</mat-icon>
+            </span>
+            <div class="d-flex fw-700 font-size-14">
+                <div class="red">
+                    <span>Total Operational Size:</span>
+                    <span
+                        >{{ locationSqmData?.location?.locationOperationalSize?.totalOperationalSpace || 0 | number: '1.2-2' }}
+                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                    </span>
+                </div>
+                <span [ngClass]="displayedDifferenceClass"> &nbsp;&nbsp;{{ displayedDifference }} </span>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="this.currentOpeningMode === RIGHT_PANEL_OPENING_MODS.EDIT; then editLayout; else viewLayout"></div>
+
+    <ng-template #editLayout>
+        <form #rightPanelForm="ngForm">
+            <div class="pb-1 fw-700 red-underline">
+                Total Location Size:&nbsp;
+                {{ locationSqmData?.totalSqm || 0 | number: '1.2-2' }}
+                <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+            </div>
+
+            <div *ngIf="isTradingOrNonTradingArea()">
+                <div class="pb-1 pt-2 ms-4 fw-700 yellow-underline">
+                    Total Front Of House (FoH):&nbsp;
+                    {{ locationSqmData?.totalFrontOfHouseSqm || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                </div>
+
+                <div class="pb-1 pt-2 ms-5 fw-700 grey-underline">
+                    Total Category:&nbsp;
+                    {{ locationSqmData?.totalCategorySpace || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                </div>
+
+                <div class="row">
+                    <div
+                        *ngFor="let category of locationSqmData?.locationSqmCategories; trackBy: locationManagementTrackByService.trackById"
+                        class="col-4 col-sm-4 col-md-4 col-lg-4 text-center"
+                    >
+                        <div
+                            class="pt-2"
+                            [ngClass]="{ 'pb-3': categoryInput.invalid && categoryInput.errors.pattern && !category.focused }"
+                        >
+                            <mat-form-field class="w-75 font-size-14">
+                                <mat-label class="input-label" [ngStyle]="{ color: category?.category?.rgbValue }">
+                                    {{ category?.category?.label }}</mat-label
+                                >
+                                <input
+                                    matInput
+                                    [name]="removeSpaces(category.category.description)"
+                                    type="text"
+                                    #categoryInput="ngModel"
+                                    pattern="^\d{1,3}(,\d{3})*(\.\d{1,2})?$"
+                                    jhiDigitsOnly
+                                    [ngModel]="category?.displayedArea | number: '1.2-2'"
+                                    (ngModelChange)="updateValue($event, category, 'locationSqmCategories')"
+                                    (focus)="setFocus(category, true); removeZero($event, category, 'locationSqmCategories')"
+                                    [ngClass]="{'greyed-out': isShopSizeDisabled()}" [disabled]="isShopSizeDisabled()" [matTooltip]="getTooltip()"
+                                    (blur)="
+                                        setFocus(category, false);
+                                        addZero($event, category, 'locationSqmCategories');
+                                        setAbsoluteValue($event, category, 'locationSqmCategories')
+                                    "
+                                />
+                                <div
+                                    matSuffix
+                                    class="ps-1 fw-700"
+                                    [ngStyle]="{ color: category?.category?.rgbValue }"
+                                    [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"
+                                ></div>
+                                <mat-error
+                                    *ngIf="categoryInput.invalid && categoryInput.errors.pattern && !category.focused"
+                                    class="inline-error"
+                                >
+                                    Two decimals at most are allowed.
+                                </mat-error>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pb-1 pt-4 ms-5 fw-700 green-underline">
+                    Total Other Front of House (FoH):&nbsp;
+                    {{ locationSqmData?.totalOtherSqm || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"> </span>
+                </div>
+
+                <div class="row">
+                    <div
+                        *ngFor="let otherFohField of locationSizeOtherFohFields; trackBy: locationManagementTrackByService.trackByField"
+                        class="col-4 col-sm-4 col-md-4 col-lg-4 text-center"
+                    >
+                        <div
+                            class="pt-2"
+                            [ngClass]="{ 'pb-3': otherFohInput.invalid && otherFohInput.errors.pattern && !otherFohField.focused }"
+                        >
+                            <mat-form-field class="w-75 font-size-14">
+                                <mat-label class="input-label" [ngStyle]="{ color: otherFohField?.rgbValue }">
+                                    {{ otherFohField?.fieldLabel }}
+                                </mat-label>
+                                <input
+                                    matInput
+                                    [name]="removeSpaces(otherFohField.field)"
+                                    type="text"
+                                    #otherFohInput="ngModel"
+                                    pattern="^\d{1,3}(,\d{3})*(\.\d{1,2})?$"
+                                    jhiDigitsOnly
+                                    [ngModel]="locationSqmData?.otherFohSqm?.[otherFohField?.displayedField] | number: '1.2-2'"
+                                    (ngModelChange)="updateValue($event, otherFohField, 'otherFohSqm')"
+                                    [ngClass]="{'greyed-out': isShopSizeDisabled()}" [disabled]="isShopSizeDisabled()" [matTooltip]="getTooltip()"
+                                    (focus)="setFocus(otherFohField, true); removeZero($event, otherFohField, 'otherFohSqm')"
+                                    (blur)="
+                                        setFocus(otherFohField, false);
+                                        addZero($event, otherFohField, 'otherFohSqm');
+                                        setAbsoluteValue($event, otherFohField, 'otherFohSqm')
+                                    "
+                                />
+                                <div matSuffix class="ps-1 fw-700" [ngStyle]="{ color: otherFohField?.rgbValue }">
+                                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                                </div>
+                                <mat-error
+                                    *ngIf="otherFohInput.invalid && otherFohInput.errors.pattern && !otherFohField.focused"
+                                    class="inline-error"
+                                >
+                                    Two decimals at most are allowed.
+                                </mat-error>
+                            </mat-form-field>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-xl-6">
+                    <div class="pb-1 pt-4 ms-4 fw-700 yellow-underline">
+                        Total Back Of House (BoH):&nbsp;
+                        {{ locationSqmData?.totalBackOfHouseSqm || 0 | number: '1.2-2' }}
+                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                    </div>
+
+                    <div class="row">
+                        <div
+                            *ngFor="let bohField of locationSizeBohFields; trackBy: locationManagementTrackByService.trackByField"
+                            class="col-6 ms-2 text-center"
+                        >
+                            <div class="pt-2" [ngClass]="{ 'pb-3': bohInput.invalid && bohInput.errors.pattern && !bohField.focused }">
+                                <mat-form-field class="w-75 font-size-14">
+                                    <mat-label class="input-label" [ngStyle]="{ color: bohField?.rgbValue }"
+                                        >{{ bohField?.fieldLabel }}
+                                    </mat-label>
+                                    <input
+                                        matInput
+                                        [name]="removeSpaces(bohField.field)"
+                                        type="text"
+                                        #bohInput="ngModel"
+                                        pattern="^\d{1,3}(,\d{3})*(\.\d{1,2})?$"
+                                        jhiDigitsOnly
+                                        [ngModel]="locationSqmData?.bohSqm?.[bohField?.displayedField] | number: '1.2-2'"
+                                        (ngModelChange)="updateValue($event, bohField, 'bohSqm')"
+                                        [ngClass]="{'greyed-out': isShopSizeDisabled()}" [disabled]="isShopSizeDisabled()" [matTooltip]="getTooltip()"
+                                        (focus)="setFocus(bohField, true); removeZero($event, bohField, 'bohSqm')"
+                                        (blur)="
+                                            setFocus(bohField, true);
+                                            addZero($event, bohField, 'bohSqm');
+                                            setAbsoluteValue($event, bohField, 'bohSqm')
+                                        "
+                                    />
+                                    <div matSuffix class="ps-1 fw-700" [ngStyle]="{ color: bohField?.rgbValue }">
+                                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                                    </div>
+                                    <mat-error
+                                        *ngIf="bohInput.invalid && bohInput.errors.pattern && !bohField.focused"
+                                        class="inline-error"
+                                    >
+                                        Two decimals at most are allowed.
+                                    </mat-error>
+                                </mat-form-field>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-6">
+                    <div class="d-flex pb-1 pt-4 ms-4 fw-700 purple-underline">
+                        <mat-icon [matTooltip]="UNMAPPED_SPACE_FORMULA_TOOLTIP" [matTooltipPosition]="'above'" class="yellow-color me-1"
+                            >help</mat-icon
+                        >
+                        <span>
+                            Unmapped Space: &nbsp;
+                            {{ locationSqmData?.unmappedSpace || 0 | number: '1.2-2' }}
+                            <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                        </span>
+                    </div>
+
+                    <div>
+                        <div
+                            *ngFor="
+                                let unmappedSpaceField of locationSizeUnmappedSpaceFields;
+                                trackBy: locationManagementTrackByService.trackByField
+                            "
+                            class="row ms-2 text-center"
+                        >
+                            <div
+                                class="col-6 pt-2"
+                                [ngClass]="{
+                                    'pb-3': unmappedSpaceInput.invalid && unmappedSpaceInput.errors.pattern && !unmappedSpaceField.focused
+                                }"
+                            >
+                                <mat-form-field class="w-75 font-size-14">
+                                    <mat-label class="input-label" [ngStyle]="{ color: unmappedSpaceField?.rgbValue }"
+                                        >{{ unmappedSpaceField?.fieldLabel }}
+                                    </mat-label>
+                                    <input
+                                        matInput
+                                        [name]="removeSpaces(unmappedSpaceField.field)"
+                                        type="text"
+                                        #unmappedSpaceInput="ngModel"
+                                        pattern="^\d{1,3}(,\d{3})*(\.\d{1,2})?$"
+                                        jhiDigitsOnly
+                                        [ngModel]="locationSqmData?.[unmappedSpaceField?.displayedField] | number: '1.2-2'"
+                                        (ngModelChange)="updateValue($event, unmappedSpaceField, 'unmappedSpace')"
+                                        [ngClass]="{'greyed-out': isShopSizeDisabled()}" [disabled]="isShopSizeDisabled()" [matTooltip]="getTooltip()"
+                                        (focus)="
+                                            setFocus(unmappedSpaceField, true); removeZero($event, unmappedSpaceField, 'unmappedSpace')
+                                        "
+                                        (blur)="
+                                            setFocus(unmappedSpaceField, false);
+                                            addZero($event, unmappedSpaceField, 'unmappedSpace');
+                                            setAbsoluteValue($event, unmappedSpaceField, 'unmappedSpace')
+                                        "
+                                    />
+                                    <div matSuffix class="ps-1 fw-700" [ngStyle]="{ color: unmappedSpaceField?.rgbValue }">
+                                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: currentUnitOfMeasure"></span>
+                                    </div>
+                                    <mat-error
+                                        *ngIf="
+                                            unmappedSpaceInput.invalid && unmappedSpaceInput.errors.pattern && !unmappedSpaceField.focused
+                                        "
+                                        class="inline-error"
+                                    >
+                                        Two decimals at most are allowed.
+                                    </mat-error>
+                                </mat-form-field>
+                            </div>
+                            <div *ngIf="isReasonVisible(unmappedSpaceField, 'unmappedSpace')" class="col-6 pb-3 pt-2">
+                              <div class="select-reason-field">
+                                  <mat-form-field class="w-100 font-size-14">
+                                      <mat-label class="font-size-14" [ngStyle]="{ color: REASON_RGB_VALUE }">Select Reason</mat-label>
+
+                                      <input
+                                          matInput
+                                          jhiLMPreventUnwantedKeys
+                                          placeholder="Type to Search"
+                                          [matAutocomplete]="unmappedSpaceReasons"
+                                          [name]="removeSpaces(unmappedSpaceField.field) + 'Reason'"
+                                          #unmappedSpaceReason="ngModel"
+                                          [(ngModel)]="locationSqmData[unmappedSpaceField.reasonField]"
+                                          [ngClass]="{'greyed-out': isShopSizeDisabled()}" [disabled]="isShopSizeDisabled()" [matTooltip]="getTooltip()"
+                                          [required]="isReasonVisible(unmappedSpaceField, 'unmappedSpace')"
+                                          (keyup)="getUnmappedSpaceReasons($event)"
+                                          (focus)="onFieldFocus(unmappedSpaceField, $event)"
+                                          (blur)="onFieldBlur(unmappedSpaceField, $event)"
+                                      />
+                                      <mat-autocomplete #unmappedSpaceReasons="matAutocomplete">
+                                          <mat-option *ngFor="let reason of unmappedSpaceReasonsOptions" [value]="reason" class="select-reason-options">
+                                              {{ reason }}
+                                          </mat-option>
+                                      </mat-autocomplete>
+
+                                      <button
+                                          *ngIf="!!locationSqmData[unmappedSpaceField.reasonField]"
+                                          matSuffix
+                                          mat-icon-button
+                                          aria-label="Clear"
+                                          (click)="
+                                              locationSqmData[unmappedSpaceField.reasonField] = null;
+                                              $event.stopPropagation();
+                                              getUnmappedSpaceReasons()
+                                          "
+                                      >
+                                          <mat-icon class="close-icon">close</mat-icon>
+                                      </button>
+                                  </mat-form-field>
+                                  <mat-error
+                                  *ngIf="unmappedSpaceReason.touched && unmappedSpaceReason.invalid && unmappedSpaceReason.errors.required"
+                                  class="inline-error font-size-12"
+                              >
+                                  This field is required.
+                              </mat-error>
+                              </div>
+
+                          </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </ng-template>
+
+    <ng-template #viewLayout>
+        <jhi-location-size-right-panel-data-content [locationSqmData]="locationSqmData" [unitOfMeasure]="currentUnitOfMeasure">
+        </jhi-location-size-right-panel-data-content>
+    </ng-template>
+
+    <div class="d-flex pt-2" [ngClass]="isPanelInEditMode() ? 'justify-content-around' : 'justify-content-center'">
+        <button mat-raised-button color="warn" (click)="close()"><fa-icon [icon]="'ban'"></fa-icon>&nbsp; Close</button>
+
+        <div *ngIf="isPanelInEditMode()">
+            <button (click)="save()" [disabled]="rightPanelForm?.pristine || isSaveDisabled()" color="primary" mat-raised-button>
+                <fa-icon [icon]="'save'"></fa-icon>&nbsp; Save
+            </button>
+        </div>
+    </div>
+</div>

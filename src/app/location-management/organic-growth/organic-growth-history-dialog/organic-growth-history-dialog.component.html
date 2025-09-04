@@ -1,0 +1,65 @@
+<div class="d-table">
+    <div mat-dialog-title class="p-3 d-flex justify-content-between">
+        <h4 class="modal-title">
+            {{ data?.label }} - Track Changes
+        </h4>
+        <button type="button" class="btn-close" (click)="close()"></button>
+    </div>
+
+    <div class="d-table" mat-dialog-content>
+        <p-treeTable #historyTreeTable class="history-table" [value]="rows" [columns]="tableColumns" [scrollable]="true"
+            [scrollHeight]="'320px'" [ngClass]="treeTableVerticalScrollbarClass" [resizableColumns]="true">
+            <ng-template pTemplate="colgroup" let-columns>
+                <colgroup>
+                    <col *ngFor="let col of columns" />
+                </colgroup>
+            </ng-template>
+            <ng-template pTemplate="header" let-columns>
+                <tr>
+                    <th *ngFor="let col of columns" [ttSortableColumn]="col.sortField"
+                        [ttSortableColumnDisabled]="!col.sortable" ttResizableColumn [id]="col.field"
+                        [ttResizableColumnDisabled]="!col.resizable" class="locations-table-column">
+                        <div class="d-flex justify-content-between header-wrapper">
+                            <div class="header-text">{{ col.header }}</div>
+                            <p-treeTableSortIcon *ngIf="col.sortable" [field]="col.field"
+                                class="float-end"></p-treeTableSortIcon>
+                        </div>
+                    </th>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-rowNode let-rowData="rowData" let-columns="columns">
+                <tr>
+                    <td *ngFor="let col of columns" [ngSwitch]="col.type">
+                        <div *ngSwitchCase="'expandable'"
+                            matTooltip="{{ data?.selectedField === 'ogScope' ? (rowData[col.field] | scope) : rowData[col.field] }}">
+                            {{ data?.selectedField === 'ogScope' ? (rowData[col.field] | scope) : rowData[col.field] }}
+                        </div>
+                        <div *ngSwitchCase="'date'"
+                            matTooltip="{{ rowData[col.field] | date: 'dd/MM/yyyy hh:mm:ss a' }}">
+                            {{ rowData[col.field] | date: 'dd/MM/yyyy hh:mm:ss a' }}
+                        </div>
+                        <div *ngSwitchCase="'user'" matTooltip="{{ rowData[col.field] | titlecase }}">
+                            {{ rowData[col.field] | titlecase }}
+                        </div>
+                        <div *ngSwitchDefault matTooltip="{{ rowData[col.field] }}">
+                            {{ rowData[col.field] }}
+                        </div>
+                    </td>
+                </tr>
+            </ng-template>
+            <ng-template pTemplate="emptymessage" let-columns>
+                <tr>
+                    <td [attr.colspan]="columns.length" class="no-record-text fs-6">
+                        No rows found
+                    </td>
+                </tr>
+            </ng-template>
+        </p-treeTable>
+    </div>
+
+    <div mat-dialog-actions class="p-3 justify-content-end">
+        <button mat-button color="primary" (click)="close()">
+            <fa-icon icon="check"></fa-icon>&nbsp;<span>OK</span>
+        </button>
+    </div>
+</div>

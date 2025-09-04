@@ -1,0 +1,152 @@
+$unverified: $avolta-red-heat-600;
+$estimated: $yellow-golden-500;
+$verified: $green-lime-600;
+
+.tel-input-wrapper-location-management {
+    margin-top: 5px;
+    .disabled-dropdown {
+        .ngx-mat-tel-input-container {
+          .country-selector {
+            pointer-events: none;
+          }
+        }
+    }
+}
+
+ngx-extended-pdf-viewer .zoom {
+    height: 500px !important;
+}
+
+.location-management-add-edit-page {
+    .mat-mdc-form-field-text-prefix, .mat-mdc-form-field-text-suffix{
+        background-color: $night-100;
+        font-style: italic;
+        padding-right: 5px;
+        height: 25px;
+        overflow-y: overlay;
+        max-width: 150px;
+    }
+    .mat-mdc-checkbox .mdc-checkbox {
+      width: 16px;
+      height: 16px;
+      &:hover {
+        background-color: transparent !important;
+      }
+    }
+}
+
+.pax-stepper {
+    .mat-step-icon-state-edit,.mat-step-icon-state-done {
+      background-color: $dufry-red;
+    }
+    .mat-step-icon-selected {
+        background-color: $night-950;
+    }
+    .mat-horizontal-stepper-header{
+        pointer-events: none;
+      }
+}
+
+.location-management-accordion {
+  .p-accordion-tab {
+    .p-accordion-header {
+      &.p-highlight {
+        .p-accordion-header-link {
+          border-color: $night-200;
+          background-color: $night-200;
+        }
+      }
+      .p-accordion-header-link {
+        font-size: 14px;
+        color: $dufry-red;
+      }
+    }
+    .p-toggleable-content {
+      font-size: 12px;
+    }
+  }
+  .hide-toggle {
+    .p-accordion-toggle-icon,
+    .p-accordion-content {
+      display: none;
+    }
+    a:hover {
+      cursor: default;
+      text-decoration: none;
+      background: $dufry-white-smoke;
+    }
+    .history-tooltip:hover {
+      cursor: pointer;
+      text-decoration: underline;
+    }
+  }
+}
+
+.dataValidation {
+  .p-accordion {
+    .p-accordion-header {
+      .p-accordion-header-link {
+        padding: 0px 0px 0px 10px;
+      }
+    }
+  }
+}
+
+.mdc-checkbox {
+  .mat-mdc-checkbox-touch-target {
+    height: 20px;
+    width: 20px;
+  }
+}
+
+.mat-mdc-progress-bar {
+  &.mat-primary {
+    &.unverified {
+      .mdc-linear-progress__bar-inner {
+        border-color: $unverified;
+      }
+    }
+
+    &.estimated {
+      .mdc-linear-progress__bar-inner {
+        border-color: $estimated;
+      }
+    }
+
+    &.verified {
+      .mdc-linear-progress__bar-inner {
+        border-color: $verified;
+      }
+    }
+  }
+}
+
+.location-size-calendar {
+  .mat-mdc-icon-button {
+    & .mat-mdc-button-touch-target {
+      height: 24px;
+      width: 24px;
+    }
+  }
+}
+
+.location-management-radio-button {
+  &.mat-mdc-radio-button {
+    .mdc-radio {
+      padding: 0px;
+    }
+    .mat-mdc-radio-touch-target {
+      height: 0px;
+    }
+  }
+}
+
+.p-overlaypanel {
+    &:before {
+        content:none;
+    }
+
+    &:after {
+        content:none;
+    }
+}

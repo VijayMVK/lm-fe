@@ -1,0 +1,134 @@
+<div class="pb-2 d-flex justify-content-end">
+    <button id="clearFiltersButton" mat-button color="warn" class="grid-btn" (click)="clearFilters()">
+        <fa-icon [icon]="'filter'"></fa-icon> &nbsp;
+        <span>Clear filters</span>
+    </button>
+</div>
+<p-table
+    #countriesTable
+    class="locations-table"
+    [value]="tableRows"
+    [columns]="allCols"
+    [scrollable]="true"
+    scrollHeight="500px"
+    [paginator]="!!tableRows.length"
+    [rows]="rowsPerPage"
+    [totalRecords]="totalRecords"
+    [rowTrackBy]="rowTrackById"
+    [lazy]="true"
+    (onLazyLoad)="lazyLoad($event)"
+    [resizableColumns]="true"
+    [reorderableColumns]="true"
+    filterDelay="1000"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    [loading]="loading$ | async"
+>
+
+    <ng-template pTemplate="header" let-columns>
+        <tr class="header-labels-row">
+            <th
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                class="wrapper-column" scope="col"
+                [pSortableColumn]="col.sortableKey || col.field"
+                [pSortableColumnDisabled]="!col.sortable"
+                pReorderableColumn
+                [pReorderableColumnDisabled]="!col.reorderable"
+                pResizableColumn
+                [pResizableColumnDisabled]="!col.resizable"
+                pFrozenColumn
+                [frozen]="innerWidth &gt; 1400 ? false : col.frozen"
+                [style]="{ 'min-width': col.columnSize ? col.columnSize + 'px' : '40px' }"
+            >
+                <div class="d-flex justify-content-between align-items-center header-wrapper">
+                    <div class="header-text">{{ col.header }}</div>
+                    <p-sortIcon *ngIf="col.sortable" class="float-end" [field]="col.sortableKey || col.field"> </p-sortIcon>
+                </div>
+            </th>
+        </tr>
+        <tr class="header-filter-row">
+            <th
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                [ngSwitch]="col.filterType"
+                class="header-height"
+                alignFrozen="left"
+                pFrozenColumn [id]="col.field"
+                [frozen]="innerWidth &gt; 1400 ? false : col.frozen"
+                style="min-width: 40px"
+            >
+                <div *ngSwitchCase="'text'">
+                    <input
+                        pInputText
+                        class="filter-input"
+                        type="text"
+                        placeholder="Type to Search..."
+                        (input)="
+                            resetSelectedLocations();
+                            countriesTable.filter($event.target.value, col.filterField, 'contains');
+                            isSearchFilter = true
+                        "
+                        [(ngModel)]="filters[col.filterField]"
+                    />
+                </div>
+            </th>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-columns="columns" let-country>
+        <tr class="row-height">
+            <td
+                *ngFor="let col of columns; trackBy: locationManagementTrackByService.trackByField"
+                [ngSwitch]="col.type"
+                [ngClass]="{ 'p-resizable-column': col.resizable }"
+                alignFrozen="left"
+                pFrozenColumn
+                [frozen]="innerWidth &gt; 1400 ? false : col.frozen"
+            >
+                <div *ngSwitchCase="'checkbox'" class="text-center">
+                    <mat-checkbox [checked]="selectedIds | rowSelected: country?.id" (change)="selectItem($event, country)"> </mat-checkbox>
+                </div>
+
+                <div *ngSwitchCase="'buttons'">
+                    <div class="d-flex justify-content-around">
+                        <button class="icon-btn" [routerLink]="['/configuration/countries/view', country.id]">
+                            <fa-icon [icon]="'eye'" matTooltip="View Country" [matTooltipPosition]="'above'"> </fa-icon>
+                        </button>
+                        <mat-divider [vertical]="true"></mat-divider>
+                        <button
+                            class="icon-btn"
+                            [routerLink]="['/configuration/countries/edit', country.id]"
+                            [matTooltipPosition]="'above'"
+                            matTooltip="Edit Country"
+                        >
+                            <fa-icon [icon]="'edit'"></fa-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    *ngSwitchDefault
+                    [ngClass]="{ 'text-end': col.type === 'number' }"
+                    [matTooltip]="country[col.field]"
+                    [matTooltipPosition]="'above'"
+                >
+                    {{ country[col.field] }}
+                </div>
+            </td>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage" let-frozen="frozen">
+        <tr>
+            <td [attr.colspan]="allCols.length" *ngIf="!totalRecords">
+                <span class="no-record-text">
+                    No requests found.
+                </span>
+            </td>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="paginatorright">
+        <div *ngIf="tableRows && tableRows.length">
+            <b>{{ firstRecord }} - {{ lastRecord }}</b> out of <b>{{ totalRecords }}</b>
+            records
+        </div>
+    </ng-template>
+</p-table>

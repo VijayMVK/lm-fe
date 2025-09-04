@@ -1,0 +1,66 @@
+<div class="d-flex py-1">
+    <div
+        id="warningLocationsKpi"
+        class="yellow-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(locationsWithWarningsKpi) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsWithWarnings()"
+        (click)="getLocationsWithWarnings()"
+    >
+        <p>Shops With Size Warning</p>
+        <p class="text-end">{{ kpiInfo.locationsWithSizeWarnings }}</p>
+    </div>
+    <div
+        id="totalLocationsKpi"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(TOTAL_LOCATIONS_KPI) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsByKpiStatus(TOTAL_LOCATIONS_KPI)"
+        (click)="getLocationsByKpiStatus(TOTAL_LOCATIONS_KPI)"
+    >
+        <p>Total Locations</p>
+        <p class="text-end">{{ kpiInfo.totalLocations }}</p>
+    </div>
+
+    <div
+        id="sumbittedRequestsKpi"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(SUBMITTED_REQUESTS_KPI) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsByKpiStatus(SUBMITTED_REQUESTS_KPI)"
+        (click)="getLocationsByKpiStatus(SUBMITTED_REQUESTS_KPI)"
+    >
+        <p>Approved Requests</p>
+        <p class="text-end">{{ kpiInfo.submittedRequests }}</p>
+    </div>
+
+    <div
+        id="draftRequestsKpi"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(DRAFT_REQUESTS_KPI) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsByKpiStatus(DRAFT_REQUESTS_KPI)"
+        (click)="getLocationsByKpiStatus(DRAFT_REQUESTS_KPI)"
+    >
+        <p>Draft Requests</p>
+        <p class="text-end">{{ kpiInfo.draftRequests }}</p>
+    </div>
+
+    <div
+        id="pendingApprovalRequestsKpi"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(PENDING_APPROVAL_REQUESTS_KPI) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsByKpiStatus(PENDING_APPROVAL_REQUESTS_KPI)"
+        (click)="getLocationsByKpiStatus(PENDING_APPROVAL_REQUESTS_KPI)"
+    >
+        <p>Pending Approval</p>
+        <p class="text-end">{{ kpiInfo.pendingApproval }}</p>
+    </div>
+
+    <div
+        id="rejectedReturnedRequestsKpi"
+        class="red-box me-3 selectable d-flex flex-column justify-content-between"
+        [ngClass]="{ 'selected-kpi': isKPISelected(REJECTED_RETURNED_REQUESTS_KPI) }"
+        (keydown)="($event.key === 'Enter' || $event.key === ' ') && getLocationsByKpiStatus(REJECTED_RETURNED_REQUESTS_KPI)"
+        (click)="getLocationsByKpiStatus(REJECTED_RETURNED_REQUESTS_KPI)"
+    >
+        <p>Rejected & Returned</p>
+        <p class="text-end">{{ kpiInfo.rejectedRequests + kpiInfo.returnedRequests }}</p>
+    </div>
+</div>

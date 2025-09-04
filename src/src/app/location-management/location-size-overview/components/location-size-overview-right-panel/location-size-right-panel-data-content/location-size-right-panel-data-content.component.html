@@ -1,0 +1,108 @@
+<div *ngIf="!!locationSqmData">
+    <div class="pb-1 fw-700 red-underline">
+        Total Location Size:&nbsp;
+        {{ locationSqmData?.totalSqm || 0 | number: '1.2-2' }}
+        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+    </div>
+    <div *ngIf="isTradingOrNonTradingArea()">
+        <div class="pb-1 pt-2 ms-4 fw-700 yellow-underline">
+            Total Front Of House (FoH):&nbsp;
+            {{ locationSqmData?.totalFrontOfHouseSqm || 0 | number: '1.2-2' }}
+            <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+        </div>
+        <div class="pb-1 pt-2 ms-5 fw-700 grey-underline">
+            Total Category:&nbsp;
+            {{ locationSqmData?.totalCategorySpace || 0 | number: '1.2-2' }}
+            <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+        </div>
+        <div class="row">
+            <div
+                *ngFor="let category of locationSqmData?.locationSqmCategories; trackBy: locationManagementTrackByService.trackById"
+                class="col-sm-12 col-md-12 col-lg-12 col-xl-6 d-flex font-size-14"
+            >
+                <div class="col-sm-6 col-md-6 col-lg-6 col-xl-9 text-end fw-500" [ngStyle]="{ color: category?.category?.rgbValue }">
+                    {{ category?.category?.label }}:
+                </div>
+                &nbsp;&nbsp;
+                <div class="col-sm-6 col-md-6 col-lg-6 col-xl-3 fw-700">
+                    {{ category?.area || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+                </div>
+            </div>
+        </div>
+        <div class="pb-1 pt-2 ms-5 fw-700 green-underline">
+            Total Other Front of House (FoH):&nbsp;
+            {{ locationSqmData?.totalOtherSqm || 0 | number: '1.2-2' }}
+            <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+        </div>
+        <div class="row">
+            <div
+                *ngFor="let otherFohField of locationSizeOtherFohFields; trackBy: locationManagementTrackByService.trackByField"
+                class="col-sm-12 col-md-12 col-lg-12 col-xl-6 d-flex font-size-14"
+            >
+                <div class="col-sm-6 col-md-6 col-lg-6 col-xl-9 text-end fw-500" [ngStyle]="{ color: otherFohField?.rgbValue }">
+                    {{ otherFohField.fieldLabel }}:
+                </div>
+                &nbsp;&nbsp;
+                <div class="col-sm-6 col-md-6 col-lg-6 col-xl-3 fw-700">
+                    {{ (locationSqmData?.otherFohSqm)?.[otherFohField.field] || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-xl-6">
+            <div class="pb-1 pt-2 ms-4 fw-700 yellow-underline">
+                Total Back Of House (BoH):&nbsp;
+                {{ locationSqmData?.totalBackOfHouseSqm || 0 | number: '1.2-2' }}
+                <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+            </div>
+            <div class="row">
+                <div
+                    *ngFor="let bohField of locationSizeBohFields; trackBy: locationManagementTrackByService.trackByField"
+                    class="col-sm-12 col-md-12 col-lg-12 d-flex font-size-14"
+                >
+                    <div class="col-sm-6 col-md-6 col-lg-6 col-xl-9 text-end fw-500" [ngStyle]="{ color: bohField?.rgbValue }">
+                        {{ bohField?.fieldLabel }}:
+                    </div>
+                    &nbsp;&nbsp;
+                    <div class="col-sm-6 col-md-6 col-lg-6 col-xl-3 fw-700">
+                        {{ (locationSqmData?.bohSqm)?.[bohField.field] || 0 | number: '1.2-2' }}
+                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="d-flex pb-1 pt-2 ms-4 fw-700 purple-underline">
+                <mat-icon [matTooltip]="UNMAPPED_SPACE_FORMULA_TOOLTIP" [matTooltipPosition]="'above'" class="yellow-color me-1 info-icon"
+                    >help</mat-icon
+                >
+                <span>
+                    Unmapped Space: &nbsp;
+                    {{ locationSqmData?.unmappedSpace || 0 | number: '1.2-2' }}
+                    <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+                </span>
+            </div>
+            <div class="row">
+                <div
+                    *ngFor="
+                        let unmappedSpaceField of locationSizeUnmappedSpaceFields;
+                        trackBy: locationManagementTrackByService.trackByField
+                    "
+                    class="col-sm-12 col-md-12 col-lg-12 d-flex font-size-14"
+                >
+                    <div class="col-sm-6 col-md-6 col-lg-6 col-xl-9 text-end fw-500" [ngStyle]="{ color: unmappedSpaceField?.rgbValue }">
+                        {{ unmappedSpaceField?.fieldLabel }}:
+                    </div>
+                    &nbsp;&nbsp;
+                    <div class="col-sm-6 col-md-6 col-lg-6 col-xl-3 fw-700">
+                        {{ locationSqmData[unmappedSpaceField.field] || 0 | number: '1.2-2' }}
+                        <span [innerHTML]="'m<sup>2</sup>' | unitSymbol: unitOfMeasure"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

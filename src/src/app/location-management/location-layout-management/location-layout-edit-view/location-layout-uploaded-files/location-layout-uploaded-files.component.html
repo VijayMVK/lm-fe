@@ -1,0 +1,14 @@
+<div *ngIf="!!selectedLayout" class="card widget-card">
+  <div [ngSwitch]="viewMode">
+    <div *ngSwitchCase="LIST_MODE_VALUE">
+      <jhi-location-layout-list-view [selectedLayout]="selectedLayout" (onFileSelect)="receiveSelectedFiles($event)"
+      [isPageInEditMode]="isPageInEditMode">
+      </jhi-location-layout-list-view>
+    </div>
+    <div *ngSwitchCase="THUMBNAIL_MODE_VALUE">
+      <jhi-location-layout-thumbnail-view [selectedLayout]="selectedLayout"
+        (onFileSelect)="receiveSelectedFiles($event)" [isPageInEditMode]="isPageInEditMode">
+      </jhi-location-layout-thumbnail-view>
+    </div>
+  </div>
+</div>

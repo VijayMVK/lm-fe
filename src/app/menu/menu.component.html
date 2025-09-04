@@ -1,0 +1,54 @@
+<div class="d-flex flex-column flex-fill">
+    <div class="d-flex justify-content-between">
+        <nav mat-tab-nav-bar [tabPanel]="tabPanel">
+            <div *ngFor="let link of locationManagementLinks">
+                <div *ngIf="link.tabs; then menuLink; else tabLink"></div>
+                <ng-template #menuLink>
+                    <div mat-tab-link [hidden]="!hasLocationAuthority(link)">
+                        <span [matMenuTriggerFor]="menu">
+                            <span>{{ link.label }}</span>
+                            <button class="multi-op" mat-icon-button>
+                                <mat-icon>more_vert</mat-icon>
+                            </button>
+                        </span>
+                        <mat-menu #menu="matMenu" xPosition="before">
+                            <div *ngFor="let tab of link.tabs">
+                                <button mat-menu-item [routerLink]="tab.path" routerLinkActive (click)="onTabClick()"
+                                    [hidden]="!hasLocationAuthority(tab)">
+                                    <span>{{ tab.label }}</span>
+                                </button>
+                            </div>
+                        </mat-menu>
+                    </div>
+                </ng-template>
+
+                <ng-template #tabLink>
+                    <a mat-tab-link [routerLink]="link.path" routerLinkActive #rla="routerLinkActive"
+                        [active]="rla.isActive" (click)="onTabClick()" [hidden]="!hasLocationAuthority(link)">
+                        {{ link.label }}
+                        <mat-icon *ngIf="showNotification(link)" class="yellow-bell ps-1">
+                            notification_important
+                        </mat-icon>
+                    </a>
+                </ng-template>
+            </div>
+        </nav>
+        <div class="bg-red-menu w-100 d-flex justify-content-end">
+            <jhi-units-of-measure class="dark-background"> </jhi-units-of-measure>
+        </div>
+    </div>
+    <mat-tab-nav-panel #tabPanel></mat-tab-nav-panel>
+    <div (click)="openMail()" (keypress)="openMail()"
+        class="mail-circle float-right btn btn-raised" placement="left" [ngbPopover]="tooltipContent"
+        triggers="mouseenter:mouseleave">
+        <div class="mail-overlay"></div>
+        <i class="material-icons mail">mail</i>
+    </div>
+    <ng-template #tooltipContent>
+        <p class="fw-700">Contact Support to report an application issue</p>
+        <p>We`re here to help!</p>
+        <p>Use the Contact Support button to report issues encountered by sending an email directly to our Support
+            Team.</p>
+        <p>Your feedback helps us improve our app and provide a better experience for all users.</p>
+    </ng-template>
+</div>
